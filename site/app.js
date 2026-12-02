@@ -271,6 +271,7 @@ const EXT = [
   ["Indeed", (q, l) => `https://vn.indeed.com/jobs?q=${encodeURIComponent(q)}&l=${encodeURIComponent(l === "ha-noi" ? "Hà Nội" : l === "ho-chi-minh" ? "Hồ Chí Minh" : "")}&fromage=7`],
   ["JobsGO", q => `https://jobsgo.vn/viec-lam-${slug(q)}.html`],
   ["LinkedIn (24h)", (q, l) => `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(q)}&location=${encodeURIComponent(l === "ha-noi" ? "Hanoi, Vietnam" : l === "ho-chi-minh" ? "Ho Chi Minh City, Vietnam" : "Vietnam")}&f_TPR=r86400`],
+  ["Vieclam24h", q => `https://vieclam24h.vn/tim-kiem-viec-lam-nhanh?q=${encodeURIComponent(q)}`],
   ["CareerLink", q => `https://www.careerlink.vn/viec-lam/k/${encodeURIComponent(q)}`],
   ["Joboko", q => `https://vn.joboko.com/jobs?q=${encodeURIComponent(q)}`],
   ["Google Jobs", (q, l) => `https://www.google.com/search?q=${encodeURIComponent(q + " jobs " + (l ? l.replace("-", " ") : "vietnam"))}&ibp=htl;jobs`],
