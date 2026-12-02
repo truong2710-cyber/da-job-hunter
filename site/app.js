@@ -12,12 +12,28 @@ const STATUSES = [
 ];
 const BANK_RE = /ngan hang|bank|tai chinh|finance|tin dung|credit|chung khoan|securities|bao hiem|insurance|fintech/;
 
-let DATA = { jobs: [] }, HIST = [], shown = 40;
+let DATA = { jobs: [] }, HIST = [], CLOSED = {}, shown = 40;
 let tracker = LS.get("djh_tracker", {});   // id -> {status, date, note, job}
 let hidden = LS.get("djh_hidden", {});     // id -> true
 let seen = LS.get("djh_seen", {});         // id -> date first viewed
 let settings = LS.get("djh_settings", { name: "", email: "", phone: "", goal: 10 });
-const today = new Date().toISOString().slice(0, 10);
+const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = localDate(new Date());
+const daysLeft = d => d ? Math.round((new Date(d) - new Date(today)) / 864e5) : null;
+const isExpired = j => !!j.deadline && j.deadline < today;
+/* why a tracked job is no longer open, or "" if it still is */
+function closedReason(id, job) {
+  if (id.startsWith("manual:")) return "";
+  const live = DATA.jobs.find(j => j.id === id || j.url === job?.url || (j.also_on || []).some(a => a.id === id || a.url === job?.url));
+  if (live) return isExpired(live) ? "Hết hạn nộp hồ sơ" : "";
+  return CLOSED[id]?.reason || (job && isExpired(job) ? "Hết hạn nộp hồ sơ" : "Không còn trong danh sách đang mở");
+}
+function deadlineText(j) {
+  const n = daysLeft(j.deadline);
+  if (n === null) return "";
+  const d = j.deadline.split("-").reverse().join("/");
+  return n < 0 ? `⛔ hết hạn ${d}` : n <= 7 ? `<b class="soon">⌛ ${n === 0 ? "hết hạn hôm nay" : `còn ${n} ngày`} (${d})</b>` : `⌛ hạn ${d}`;
+}
 
 /* ---------------------------------------------------------------- boot */
 async function boot() {
@@ -27,6 +43,7 @@ async function boot() {
       fetch("data/history.json?v=" + Date.now()).then(r => r.json()).catch(() => []),
     ]);
     DATA = j; HIST = h;
+    CLOSED = await fetch("data/closed.json?v=" + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   } catch (e) {
     $("#updated").textContent = "Không tải được dữ liệu: " + e.message;
     return;
@@ -74,7 +91,7 @@ function filtered() {
   const min = +$("#minScore").value, onlyNew = $("#fNew").checked, bank = $("#fBank").checked, sal = $("#fSalary").checked, hideDone = $("#fHideDone").checked;
   const latest = DATA.updated.slice(0, 10);
   let J = DATA.jobs.filter(j => {
-    if (j.score < min) return false;
+    if (isExpired(j) || j.score < min) return false;
     if (loc === "_other" ? ["Hà Nội", "Hồ Chí Minh", "Remote"].includes(j.location) : loc && j.location !== loc) return false;
     if (src && j.source !== src && !(j.also_on || []).some(a => a.source === src)) return false;
     if (onlyNew && j.first_seen !== latest) return false;
@@ -88,6 +105,7 @@ function filtered() {
   const s = $("#fSort").value;
   if (s === "new") J.sort((a, b) => (b.first_seen + b.posted).localeCompare(a.first_seen + a.posted) || b.score - a.score);
   else if (s === "salary") J.sort((a, b) => (b.salary_max || 0) - (a.salary_max || 0) || b.score - a.score);
+  else if (s === "deadline") J.sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999") || b.score - a.score);
   else J.sort((a, b) => b.score - a.score || b.posted.localeCompare(a.posted));
   return J;
 }
@@ -110,6 +128,7 @@ function jobCard(j) {
     ...j.missing.slice(0, 4).map(s => `<span class="chip gap">＋ ${esc(s)}</span>`),
     ...j.warnings.slice(0, 2).map(s => `<span class="chip warn">⚠ ${esc(s)}</span>`),
     !j.detail_known ? `<span class="chip">chưa có mô tả chi tiết</span>` : "",
+    j.stale ? `<span class="chip warn" title="Không thấy trong lần quét gần nhất – kiểm tra lại link">có thể đã đóng</span>` : "",
   ].join("");
   return `<article class="job ${seen[j.id] ? "" : ""}" data-id="${esc(j.id)}">
     <div class="score ${scoreCls(j.score)}" title="Điểm phù hợp với CV">${j.score}</div>
@@ -117,7 +136,7 @@ function jobCard(j) {
       <h4><a href="#" data-act="detail">${esc(j.title)}</a></h4>
       <div class="meta"><span class="co">${esc(j.company || "—")}</span><span>📍 ${esc(j.location)}</span>
         <span>💰 ${esc(j.salary || "—")}</span><span>🕒 ${esc(ago(j.posted || j.first_seen))}</span>
-        ${j.deadline ? `<span>⌛ hạn ${esc(j.deadline.split("-").reverse().join("/"))}</span>` : ""}
+        ${j.deadline ? `<span>${deadlineText(j)}</span>` : ""}
         ${t ? `<span><b>${esc(STATUSES.find(s => s[0] === t.status)[1])}</b></span>` : ""}</div>
       <div class="chips">${chips}</div>
     </div>
@@ -199,6 +218,7 @@ function renderBoard() {
         <b>${t.job?.url ? `<a href="${esc(t.job.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(t.job.title)}</a>` : esc(t.job?.title)}</b>
         <div class="muted">${esc(t.job?.company || "")} · ${esc(t.job?.location || "")}<br>
           ${t.applied ? `Nộp: ${esc(t.applied.split("-").reverse().join("/"))}` : `Lưu: ${esc((t.added || "").split("-").reverse().join("/"))}`}</div>
+        ${closedReason(id, t.job) ? `<div class="closed">⛔ ${esc(closedReason(id, t.job))}</div>` : t.job?.deadline ? `<div class="muted">${deadlineText(DATA.jobs.find(j => j.id === id) || t.job)}</div>` : ""}
         ${needsFollowUp(t) ? `<div class="follow">⏰ Đã ${Math.round((new Date(today) - new Date(t.updated || t.applied)) / 864e5)} ngày – nên gửi email follow-up</div>` : ""}
         <select data-act="status">${STATUSES.map(([v, l]) => `<option value="${v}" ${v === t.status ? "selected" : ""}>${l}</option>`).join("")}</select>
         <textarea data-act="note" rows="2" placeholder="Ghi chú: người liên hệ, lịch PV, lương deal…">${esc(t.note || "")}</textarea>

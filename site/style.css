@@ -123,3 +123,5 @@ svg text{fill:var(--muted);font-size:11px}
   .grid2{grid-template-columns:1fr}.brow{grid-template-columns:110px 1fr 34px}
   .board{grid-template-columns:repeat(5,80vw)}
 }
+.soon{color:var(--warn)}
+.closed{color:var(--bad);font-size:12px;font-weight:600;margin:4px 0}

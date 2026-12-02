@@ -5,7 +5,7 @@ Sources: VietnamWorks, LinkedIn (guest API), TopDev, Vieclam24h, Glints, CareerV
 Output: site/data/jobs.json (merged with history), site/data/history.json (daily stats).
 Only uses the Python standard library so it runs anywhere (GitHub Actions included).
 """
-import gzip, html, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request, zlib
+import gzip, html, json, os, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request, zlib
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -94,6 +94,23 @@ def job(source, sid, **kw):
     return d
 
 
+def fmt_salary(smin, smax, cur="VND", empty="Thỏa thuận"):
+    """Human readable salary; never prints 0-0."""
+    smin, smax = smin or 0, smax or 0
+    if not smin and not smax:
+        return empty
+    unit, div = ("triệu", 1e6) if cur == "VND" else (cur, 1)
+    f = lambda v: f"{v / div:,.1f}".replace(".0", "") if div > 1 else f"{v:,.0f}"
+    if smin and smax:
+        return f"{f(smin)}-{f(smax)} {unit}" if smin != smax else f"{f(smax)} {unit}"
+    return f"Từ {f(smin)} {unit}" if smin else f"Đến {f(smax)} {unit}"
+
+
+def dmy(s):
+    m = re.search(r"(\d{2})[-/](\d{2})[-/](\d{4})", s or "")
+    return f"{m[3]}-{m[2]}-{m[1]}" if m else (s or "")[:10]
+
+
 # ---------------------------------------------------------------- sources
 def src_vietnamworks():
     out = []
@@ -170,7 +187,7 @@ def src_linkedin():
 
 def src_topdev():
     out = []
-    fields = "id,title,content,requirements,responsibilities,salary,published,refreshed,skills_str,job_levels_str,addresses,detail_url,company"
+    fields = "id,title,content,requirements,responsibilities,salary,published,refreshed,expires,skills_str,job_levels_str,addresses,detail_url,company"
     for q in PROFILE["queries"]:
         for page in (1, 2):
             u = ("https://api.topdev.vn/td/v2/jobs?" + urllib.parse.urlencode({"keyword": q, "page": page, "page_size": 30, "fields[job]": fields,
@@ -189,6 +206,7 @@ def src_topdev():
                                location=city_of(((x.get("addresses") or {}).get("sort_addresses") or "")),
                                salary=sal.get("value") or "Thương lượng" if isinstance(sal, dict) else str(sal),
                                url=x.get("detail_url", ""),
+                               deadline=dmy((x.get("expires") or {}).get("date", "")),
                                posted=(pub.get("date") if isinstance(pub, dict) else str(pub))[:10] if pub else "",
                                desc=strip_html((x.get("content") or "") + "\n" + str(x.get("responsibilities") or "") + "\n" + str(x.get("requirements") or "")),
                                skills=[s.strip() for s in (x.get("skills_str") or "").split(",") if s.strip()], level=x.get("job_levels_str", "")))
@@ -226,7 +244,7 @@ def src_vieclam24h():
                 smin, smax = int(x.get("salary_min") or 0), int(x.get("salary_max") or 0)
                 path = hrefs.get(str(x["id"]), f"/viec-lam/{x.get('title_slug','')}-id{x['id']}.html").replace("&amp;", "&").split("?")[0]
                 out.append(job("Vieclam24h", x["id"], title=x.get("title", ""), company=emp.get("name", ""), logo=emp.get("logo", ""),
-                               location=loc, salary=(f"{smin/1e6:.0f}-{smax/1e6:.0f} triệu" if smax else "Thỏa thuận"),
+                               location=loc, salary=fmt_salary(smin, smax),
                                salary_min=smin or None, salary_max=smax or None, url="https://vieclam24h.vn" + path,
                                posted=datetime.fromtimestamp(int(x.get("approved_at") or x.get("created_at") or 0), VN_TZ).strftime("%Y-%m-%d"),
                                deadline=datetime.fromtimestamp(int(x.get("resume_apply_expired") or 0), VN_TZ).strftime("%Y-%m-%d") if x.get("resume_apply_expired") else "",
@@ -256,8 +274,15 @@ def src_glints():
             sal = ""
             smin = smax = None
             for s in x.get("salaries") or []:
-                smin, smax = s.get("minAmount"), s.get("maxAmount")
-                sal = f"{(smin or 0)/1e6:.0f}-{(smax or 0)/1e6:.0f} triệu"
+                s = ref(s) or s
+                lo, hi, cur = s.get("minAmount") or 0, s.get("maxAmount") or 0, s.get("CurrencyCode") or "VND"
+                if not (lo or hi):
+                    continue
+                per_year = s.get("salaryMode") == "YEAR"
+                sal = fmt_salary(lo, hi, cur, "") + ("/năm" if per_year else "")
+                mul = {"VND": 1, "USD": 25000}.get(cur, 0) / (12 if per_year else 1)
+                smin, smax = (lo * mul or None), (hi * mul or None)
+                break
             skills = [ref(s.get("skill")).get("name", "") for s in x.get("skills") or []]
             slug = re.sub(r"[^a-z0-9]+", "-", norm(x.get("title", ""))).strip("-")
             logo = comp.get("logo", "")
@@ -283,14 +308,49 @@ def src_careerviet():
             sal = re.search(r'class="salary"><p>(?:<em[^>]*></em>)?(.*?)</p>', blk, re.S)
             loc = re.search(r'class="location" title="([^"]*)"', blk)
             logo = re.search(r'url=(https%3A[^&"]+)', blk)
-            date = re.search(r"(\d{2})[-/](\d{2})[-/](\d{4})", blk)
+            dl = re.search(r"Hạn nộp.{0,60}?<time>([\d/-]+)</time>", blk, re.S)
+            upd = re.search(r"Cập nhật.{0,60}?<time>([\d/-]+)</time>", blk, re.S)
+            deadline = dmy(dl[1]) if dl else ""
+            left = re.search(r"chỉ còn.{0,60}?<time>(\d+)", blk, re.S)  # urgent cards show "N days left"
+            if not deadline and left:
+                deadline = (NOW + timedelta(days=int(left[1]))).strftime("%Y-%m-%d")
             href = m[3] if m[3].startswith("http") else "https://careerviet.vn" + m[3]
             out.append(job("CareerViet", m[1], title=html.unescape(m[2]), company=html.unescape(comp[1]) if comp else "",
                            logo=urllib.parse.unquote(logo[1]) if logo else "", location=city_of(loc[1] if loc else ""),
                            salary=strip_html(sal[1]) if sal else "", url=href,
-                           posted=f"{date[3]}-{date[2]}-{date[1]}" if date else ""))
+                           posted=dmy(upd[1]) if upd else "", deadline=deadline))
         time.sleep(1)
     return out
+
+
+# ---------------------------------------------------------------- expiry
+def is_gone(url):
+    """True only when the job page itself says it no longer exists."""
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20).close()
+    except urllib.error.HTTPError as e:
+        return e.code in (404, 410)
+    except Exception:
+        pass
+    return False
+
+
+def fill_glints_deadlines(jobs, old):
+    """Glints only exposes the closing date on the job page; fetch it once per job."""
+    fails = 0
+    for j in jobs:
+        if j["source"] != "Glints" or j.get("deadline"):
+            continue
+        j["deadline"] = (old.get(j["id"]) or {}).get("deadline", "")
+        if j["deadline"] or fails >= 3:
+            continue
+        page = fetch(j["url"], retries=0)
+        if not page:
+            fails += 1
+            continue
+        m = re.search(r'"validThrough"\s*:\s*"(\d{4}-\d{2}-\d{2})', page)
+        j["deadline"] = m[1] if m else ""
+        time.sleep(0.5)
 
 
 # ---------------------------------------------------------------- scoring
@@ -379,12 +439,19 @@ def main():
         except Exception as e:
             log(f"[{name}] ERROR {e}")
             got = []
-        rel = [j for j in got if is_relevant(j) and not (j.get("deadline") and j["deadline"] < TODAY)]
+        rel = [j for j in got if is_relevant(j)]
         uniq = {j["id"]: j for j in rel}
         counts[name] = len(uniq)
         log(f"[{name}] fetched {len(got)}, relevant {len(uniq)} in {time.time()-t0:.0f}s")
         fresh.extend(uniq.values())
 
+    closed_path = os.path.join(DATA, "closed.json")
+    closed = json.load(open(closed_path, encoding="utf-8")) if os.path.exists(closed_path) else {}
+
+    def close(j, reason):
+        closed[j["id"]] = {"title": j["title"], "company": j["company"], "date": TODAY, "reason": reason}
+
+    fill_glints_deadlines(fresh, old)
     merged = {}
     for j in fresh:
         j = score(j)
@@ -393,11 +460,35 @@ def main():
         j["last_seen"] = TODAY
         if prev and not j.get("desc") and prev.get("desc"):
             j["desc"] = prev["desc"]; score(j)
+        if j.get("deadline") and j["deadline"] < TODAY:
+            close(j, "Hết hạn nộp hồ sơ")
+            continue
+        closed.pop(j["id"], None)
         merged[j["id"]] = j
-    # keep jobs not seen today for a few days (a source may fail temporarily)
+
+    # jobs we knew about that did not show up in today's search results
+    alive_urls = {j["url"] for j in merged.values()}
     for jid, j in old.items():
-        if jid not in merged and j.get("last_seen", "") >= (NOW - timedelta(days=5)).strftime("%Y-%m-%d") and counts.get(j["source"], 0) == 0:
+        if jid in merged or jid in closed or j["url"] in alive_urls:
+            continue
+        missing = (NOW.date() - datetime.strptime(j.get("last_seen", TODAY), "%Y-%m-%d").date()).days
+        source_ok = counts.get(j["source"], 0) > 0
+        if j.get("deadline") and j["deadline"] < TODAY:
+            close(j, "Hết hạn nộp hồ sơ")
+        elif source_ok and is_gone(j["url"]):
+            close(j, "Tin đã bị gỡ")
+        elif source_ok and missing > 3:
+            close(j, "Không còn xuất hiện trên trang tuyển dụng")
+        elif not source_ok and missing > 5:
+            close(j, "Quá 5 ngày không kiểm tra được")
+        else:
+            j["stale"] = missing >= 1
             merged[jid] = j
+
+    cutoff = (NOW - timedelta(days=90)).strftime("%Y-%m-%d")
+    closed = {k: v for k, v in closed.items() if v["date"] >= cutoff}
+    json.dump(closed, open(closed_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    log(f"closed today: {sum(1 for v in closed.values() if v['date'] == TODAY)}")
 
     # cross-source duplicates: keep best-detailed one, remember alternates
     groups = {}
@@ -407,7 +498,8 @@ def main():
     for g in groups.values():
         g.sort(key=lambda x: (x.get("detail_known", False), len(x.get("desc", ""))), reverse=True)
         best = g[0]
-        best["also_on"] = [{"source": o["source"], "url": o["url"]} for o in g[1:]]
+        best["also_on"] = [{"id": o["id"], "source": o["source"], "url": o["url"]} for o in g[1:]]
+        best["deadline"] = best.get("deadline") or max(o.get("deadline", "") for o in g)
         best["first_seen"] = min(o["first_seen"] for o in g)
         final.append(best)
     final.sort(key=lambda x: (-x["score"], x["first_seen"]), reverse=False)
