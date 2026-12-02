@@ -1,0 +1,365 @@
+{
+  "_note": "Hồ sơ dùng để chấm điểm độ phù hợp. Sửa file này để đổi tiêu chí (không chứa thông tin liên hệ cá nhân).",
+  "queries": [
+    "data analyst",
+    "phân tích dữ liệu",
+    "business intelligence",
+    "BI analyst",
+    "data engineer",
+    "risk analyst",
+    "power bi",
+    "MIS"
+  ],
+  "linkedin_queries": [
+    "data analyst",
+    "business intelligence",
+    "data engineer",
+    "risk data analyst",
+    "BI developer"
+  ],
+  "glints_queries": [
+    "data analyst",
+    "business intelligence",
+    "data engineer",
+    "phân tích dữ liệu"
+  ],
+  "careerviet_slugs": [
+    "data-analyst",
+    "phan-tich-du-lieu",
+    "business-intelligence",
+    "data-engineer",
+    "bi-analyst"
+  ],
+  "min_salary_vnd": 15000000,
+  "title_keep": [
+    "data",
+    "du lieu",
+    "analyst",
+    "analytics",
+    "phan tich",
+    "business intelligence",
+    "bi",
+    "power bi",
+    "mis",
+    "bao cao",
+    "reporting",
+    "insight",
+    "rui ro",
+    "risk",
+    "thong ke",
+    "statistic",
+    "quant",
+    "etl",
+    "dwh",
+    "warehouse",
+    "kpi"
+  ],
+  "title_block": [
+    "sales",
+    "kinh doanh",
+    "ban hang",
+    "telesale",
+    "ke toan",
+    "accountant",
+    "giao vien",
+    "teacher",
+    "driver",
+    "tai xe",
+    "nhap lieu",
+    "data entry",
+    "frontend",
+    "front-end",
+    "backend",
+    "back-end",
+    "mobile",
+    "ios",
+    "android",
+    "tester",
+    "designer",
+    "thiet ke",
+    "marketing executive",
+    "content",
+    "le tan",
+    "thu ky",
+    "security guard",
+    "bao ve",
+    "ky su xay dung",
+    "co khi",
+    "dien",
+    "sap abap",
+    "game",
+    "hoa chat",
+    "vi sinh",
+    "kiem nghiem",
+    "qc",
+    "qa/qc",
+    "marketing",
+    "phan tich hoa",
+    "thi nghiem",
+    "moi truong",
+    "y te"
+  ],
+  "title_weights": {
+    "data analyst": 35,
+    "phan tich du lieu": 35,
+    "business intelligence": 34,
+    "bi analyst": 35,
+    "bi developer": 32,
+    "bi engineer": 32,
+    "power bi": 32,
+    "analytics": 30,
+    "data analytics": 34,
+    "reporting": 28,
+    "bao cao": 27,
+    "mis": 30,
+    "insight": 28,
+    "risk": 27,
+    "rui ro": 27,
+    "credit": 26,
+    "tin dung": 26,
+    "data engineer": 30,
+    "ky su du lieu": 30,
+    "etl": 26,
+    "data warehouse": 28,
+    "dwh": 28,
+    "data scientist": 24,
+    "khoa hoc du lieu": 24,
+    "business analyst": 18,
+    "phan tich nghiep vu": 16,
+    "data": 20,
+    "du lieu": 20,
+    "analyst": 18,
+    "thong ke": 24,
+    "quant": 20
+  },
+  "my_skills": {
+    "SQL": [
+      "sql",
+      "t-sql",
+      "pl/sql",
+      "truy van"
+    ],
+    "Python": [
+      "python"
+    ],
+    "Power BI": [
+      "power bi",
+      "powerbi"
+    ],
+    "Excel": [
+      "excel"
+    ],
+    "DAX": [
+      "dax"
+    ],
+    "VBA": [
+      "vba",
+      "macro"
+    ],
+    "Pandas/NumPy": [
+      "pandas",
+      "numpy"
+    ],
+    "Scikit-learn": [
+      "scikit",
+      "sklearn"
+    ],
+    "Machine Learning": [
+      "machine learning",
+      "hoc may",
+      "predictive",
+      "mo hinh du bao"
+    ],
+    "Statistics": [
+      "statistic",
+      "thong ke",
+      "regression",
+      "hoi quy",
+      "hypothesis",
+      "a/b test"
+    ],
+    "Spark/PySpark": [
+      "spark",
+      "pyspark"
+    ],
+    "Azure": [
+      "azure",
+      "databricks",
+      "data factory",
+      "synapse"
+    ],
+    "Oracle": [
+      "oracle",
+      "pl/sql"
+    ],
+    "PostgreSQL/MySQL": [
+      "postgres",
+      "mysql"
+    ],
+    "ETL / Data pipeline": [
+      "etl",
+      "elt",
+      "pipeline",
+      "nifi"
+    ],
+    "Data Warehouse": [
+      "data warehouse",
+      "kho du lieu",
+      "dwh",
+      "data mart"
+    ],
+    "Dashboard / Visualization": [
+      "dashboard",
+      "visuali",
+      "truc quan"
+    ],
+    "Superset": [
+      "superset"
+    ],
+    "R": [
+      " r ",
+      "r language",
+      "rstudio"
+    ],
+    "Credit risk / Banking": [
+      "credit risk",
+      "rui ro tin dung",
+      "basel",
+      "ifrs 9",
+      "pd/lgd",
+      "lgd",
+      "ead",
+      "scorecard",
+      "aml",
+      "chong rua tien"
+    ],
+    "Forecasting / Time series": [
+      "forecast",
+      "du bao",
+      "time series",
+      "chuoi thoi gian"
+    ],
+    "NLP": [
+      "nlp",
+      "natural language"
+    ],
+    "Git": [
+      "git"
+    ]
+  },
+  "gap_skills": {
+    "Tableau": [
+      "tableau"
+    ],
+    "Looker / Looker Studio": [
+      "looker",
+      "data studio"
+    ],
+    "dbt": [
+      "dbt"
+    ],
+    "Airflow": [
+      "airflow"
+    ],
+    "BigQuery / GCP": [
+      "bigquery",
+      "gcp",
+      "google cloud"
+    ],
+    "AWS": [
+      "aws",
+      "redshift",
+      "athena"
+    ],
+    "Snowflake": [
+      "snowflake"
+    ],
+    "Qlik": [
+      "qlik"
+    ],
+    "Metabase": [
+      "metabase"
+    ],
+    "Google Analytics": [
+      "google analytics",
+      "ga4"
+    ],
+    "SAS / SPSS": [
+      "sas",
+      "spss"
+    ],
+    "Kafka": [
+      "kafka"
+    ],
+    "Docker": [
+      "docker"
+    ],
+    "Product analytics (A/B test)": [
+      "a/b test",
+      "ab test",
+      "experiment"
+    ],
+    "Tiếng Anh tốt": [
+      "fluent english",
+      "good english",
+      "excellent english",
+      "tieng anh tot",
+      "tieng anh thanh thao",
+      "english communication"
+    ]
+  },
+  "domain_bonus": [
+    "ngan hang",
+    "bank",
+    "fintech",
+    "tai chinh",
+    "finance",
+    "credit",
+    "tin dung",
+    "risk",
+    "rui ro",
+    "bao hiem",
+    "insurance",
+    "chung khoan",
+    "securities",
+    "aml"
+  ],
+  "too_junior": [
+    "intern",
+    "thuc tap",
+    "fresher",
+    "trainee",
+    "thuc tap sinh",
+    "tap su",
+    "sinh vien",
+    "khong can kinh nghiem",
+    "khong yeu cau kinh nghiem"
+  ],
+  "too_senior": [
+    "head of",
+    "director",
+    "giam doc",
+    "truong phong",
+    "manager",
+    "pho phong",
+    "chief",
+    "lead"
+  ],
+  "warnings": {
+    "japanese": "Yêu cầu tiếng Nhật",
+    "tieng nhat": "Yêu cầu tiếng Nhật",
+    "jlpt": "Yêu cầu tiếng Nhật",
+    "korean": "Yêu cầu tiếng Hàn",
+    "tieng han": "Yêu cầu tiếng Hàn",
+    "topik": "Yêu cầu tiếng Hàn",
+    "chinese": "Yêu cầu tiếng Trung",
+    "tieng trung": "Yêu cầu tiếng Trung",
+    "hsk": "Yêu cầu tiếng Trung",
+    "fluent english": "Yêu cầu tiếng Anh thành thạo (IELTS hiện 5.5)",
+    "ielts 6.5": "Yêu cầu IELTS 6.5+",
+    "ielts 7": "Yêu cầu IELTS 7+",
+    "toeic 7": "Yêu cầu TOEIC 700+",
+    "toeic 8": "Yêu cầu TOEIC 800+",
+    "master": "Có thể ưu tiên bằng Thạc sĩ"
+  }
+}

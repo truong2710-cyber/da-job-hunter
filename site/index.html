@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>DA Job Hunter · Việc làm Data Analyst Việt Nam</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <span class="logo">📊</span>
+      <div>
+        <h1>DA Job Hunter</h1>
+        <p class="sub" id="updated">Đang tải dữ liệu…</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="jobs">Việc làm</button>
+      <button class="tab" data-tab="tracker">Theo dõi ứng tuyển <span class="pill" id="trackCount">0</span></button>
+      <button class="tab" data-tab="market">Thị trường</button>
+      <button class="tab" data-tab="tools">Công cụ</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ====================== JOBS ====================== -->
+  <section id="tab-jobs" class="panel active">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="goal card" id="goal"></div>
+
+    <div class="filters card">
+      <input id="q" type="search" placeholder="Tìm theo tên job, công ty, kỹ năng… (vd: power bi, ngân hàng)">
+      <div class="frow">
+        <label>Địa điểm
+          <select id="fLoc"><option value="">Tất cả</option><option>Hà Nội</option><option>Hồ Chí Minh</option><option>Remote</option><option value="_other">Khác</option></select>
+        </label>
+        <label>Nguồn <select id="fSrc"><option value="">Tất cả</option></select></label>
+        <label>Sắp xếp
+          <select id="fSort"><option value="score">Phù hợp nhất</option><option value="new">Mới nhất</option><option value="salary">Lương cao nhất</option></select>
+        </label>
+        <label class="range">Điểm ≥ <b id="minScoreV">50</b><input id="minScore" type="range" min="0" max="100" step="5" value="50"></label>
+      </div>
+      <div class="frow checks">
+        <label><input type="checkbox" id="fNew"> Chỉ job mới hôm nay</label>
+        <label><input type="checkbox" id="fBank"> Ngân hàng / tài chính</label>
+        <label><input type="checkbox" id="fSalary"> Có công bố lương</label>
+        <label><input type="checkbox" id="fHideDone" checked> Ẩn job đã lưu / đã nộp / đã ẩn</label>
+        <span class="count" id="resultCount"></span>
+      </div>
+    </div>
+
+    <div id="jobList" class="jobs"></div>
+    <button id="more" class="btn ghost more">Xem thêm</button>
+  </section>
+
+  <!-- ====================== TRACKER ====================== -->
+  <section id="tab-tracker" class="panel">
+    <div class="card note">
+      Dữ liệu theo dõi được lưu <b>trong trình duyệt này</b> (không gửi đi đâu). Dùng “Xuất file” để sao lưu hoặc chuyển sang máy khác.
+      <div class="actions">
+        <button class="btn ghost" id="exportBtn">⬇ Xuất file</button>
+        <label class="btn ghost">⬆ Nhập file<input type="file" id="importFile" accept=".json" hidden></label>
+        <button class="btn ghost" id="addManual">＋ Thêm job thủ công</button>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- ====================== MARKET ====================== -->
+  <section id="tab-market" class="panel">
+    <div class="grid2">
+      <div class="card">
+        <h3>Kỹ năng nhà tuyển dụng hay yêu cầu</h3>
+        <p class="muted">Đếm trên toàn bộ job đang mở. <span class="dot ok"></span> bạn đã có · <span class="dot gap"></span> nên bổ sung</p>
+        <div id="skillChart" class="bars"></div>
+      </div>
+      <div class="card">
+        <h3>Kỹ năng nên học thêm (ưu tiên)</h3>
+        <div id="gapList"></div>
+        <h3 style="margin-top:24px">Số job theo nguồn hôm nay</h3>
+        <div id="srcChart" class="bars"></div>
+      </div>
+      <div class="card">
+        <h3>Xu hướng theo ngày</h3>
+        <div id="trend"></div>
+      </div>
+      <div class="card">
+        <h3>Mức lương công bố (triệu VND/tháng)</h3>
+        <div id="salary"></div>
+        <h3 style="margin-top:24px">Công ty tuyển nhiều nhất</h3>
+        <div id="topCos" class="bars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================== TOOLS ====================== -->
+  <section id="tab-tools" class="panel">
+    <div class="grid2">
+      <div class="card">
+        <h3>🔎 Tìm thêm ở các trang chặn bot</h3>
+        <p class="muted">Các trang này không cho thu thập tự động – bấm để mở sẵn kết quả tìm kiếm.</p>
+        <div class="frow"><input id="extQ" value="data analyst"><select id="extLoc"><option value="ha-noi">Hà Nội</option><option value="ho-chi-minh">Hồ Chí Minh</option><option value="">Toàn quốc</option></select></div>
+        <div class="links" id="extLinks"></div>
+      </div>
+      <div class="card">
+        <h3>⚙️ Cài đặt cá nhân</h3>
+        <p class="muted">Lưu trong trình duyệt, dùng cho thư xin việc.</p>
+        <label class="field">Họ tên<input id="setName" placeholder="Họ và tên"></label>
+        <label class="field">Email<input id="setEmail" placeholder="email@…"></label>
+        <label class="field">Số điện thoại<input id="setPhone" placeholder="+84…"></label>
+        <label class="field">Mục tiêu nộp đơn mỗi tuần<input id="setGoal" type="number" min="1" max="50" value="10"></label>
+        <button class="btn" id="saveSettings">Lưu</button> <span id="savedMsg" class="muted"></span>
+      </div>
+      <div class="card wide">
+        <h3>✉️ Tạo thư xin việc nhanh</h3>
+        <p class="muted">Chọn một job (hoặc bấm “Thư xin việc” trên thẻ job) – thư tự chọn kinh nghiệm phù hợp với kỹ năng job yêu cầu.</p>
+        <div class="frow">
+          <select id="clJob" style="flex:2"></select>
+          <select id="clLang"><option value="en">English</option><option value="vi">Tiếng Việt</option></select>
+          <button class="btn" id="clCopy">Sao chép</button>
+        </div>
+        <textarea id="clText" rows="18"></textarea>
+      </div>
+      <div class="card wide">
+        <h3>🎯 Chuẩn bị phỏng vấn</h3>
+        <div id="prep"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="modal"><div id="modalBody"></div></dialog>
+
+<footer class="wrap foot">
+  Tự động cập nhật mỗi ngày lúc ~7:00 sáng (giờ VN) từ VietnamWorks, LinkedIn, TopDev, Vieclam24h, Glints, CareerViet.
+  <span id="logToggle" class="link">Nhật ký thu thập</span>
+  <pre id="log" hidden></pre>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
