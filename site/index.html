@@ -30,12 +30,13 @@
 <main class="wrap">
   <!-- ====================== JOBS ====================== -->
   <section id="tab-jobs" class="panel active">
-    <div class="hero">
+    <div class="hero band">
       <div class="dist">
         <h2 id="headline">Đang xếp hạng việc làm…</h2>
         <p class="lede" id="lede"></p>
-        <div id="dots" class="dots"></div>
-        <p class="legend">Mỗi chấm là một job, xếp theo điểm khớp với CV. Bấm vào một cột để lọc từ mức điểm đó.</p>
+        <div class="field-wrap"><div id="dots" class="dots"></div><div id="tipPop" class="tip-pop" hidden></div></div>
+        <p class="legend"><span><i class="k strong"></i>Khớp tốt (từ 70)</span><span><i class="k good"></i>Trong bộ lọc</span><span><i class="k mine"></i>Bạn đang theo dõi</span>
+          <span class="hint">Mỗi chấm là một job: di chuột để xem, bấm để mở. Bấm số điểm bên dưới để lọc.</span></p>
       </div>
       <aside class="picks" aria-labelledby="picksTitle">
         <h3 id="picksTitle">Nên nộp trước</h3>
@@ -57,13 +58,20 @@
           <label class="check"><input type="checkbox" id="fNew"> Mới hôm nay</label>
           <label class="check"><input type="checkbox" id="fBank"> Ngân hàng, tài chính</label>
           <label class="check"><input type="checkbox" id="fSalary"> Có công bố lương</label>
+          <label class="check"><input type="checkbox" id="fSoon"> Hết hạn trong 7 ngày</label>
           <label class="check"><input type="checkbox" id="fHideDone" checked> Ẩn job đã xử lý</label>
+          <button class="keys-btn" id="keysBtn">Phím tắt <kbd>?</kbd></button>
         </div>
       </details>
 
       <div class="results">
         <div class="rhead">
           <p id="resultCount" aria-live="polite"></p>
+          <div class="quick" id="quick" aria-label="Lọc nhanh">
+            <button data-q="hn" aria-pressed="false">Hà Nội</button><button data-q="bank" aria-pressed="false">Ngân hàng</button>
+            <button data-q="new" aria-pressed="false">Mới hôm nay</button><button data-q="salary" aria-pressed="false">Có lương</button>
+            <button data-q="soon" aria-pressed="false">Sắp hết hạn</button>
+          </div>
           <label>Sắp xếp
             <select id="fSort"><option value="score">Khớp nhất</option><option value="new">Mới nhất</option><option value="salary">Lương cao nhất</option><option value="deadline">Sắp hết hạn</option></select>
           </label>
@@ -84,6 +92,7 @@
         <button class="btn ghost" id="addManual">Thêm job thủ công</button>
       </div>
     </div>
+    <p class="muted board-hint">Kéo thẻ sang cột khác để đổi trạng thái.</p>
     <div class="board" id="board"></div>
   </section>
 
@@ -151,6 +160,21 @@
 </main>
 
 <dialog id="modal" aria-label="Chi tiết việc làm"><div id="modalBody"></div></dialog>
+<dialog id="keys" aria-labelledby="keysTitle">
+  <h3 id="keysTitle">Phím tắt</h3>
+  <dl>
+    <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Chọn job tiếp theo / trước đó</dd>
+    <dt><kbd>Enter</kbd></dt><dd>Mở chi tiết job đang chọn</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Chuyển job khi đang xem chi tiết</dd>
+    <dt><kbd>o</kbd></dt><dd>Mở trang ứng tuyển</dd>
+    <dt><kbd>s</kbd></dt><dd>Lưu job</dd>
+    <dt><kbd>a</kbd></dt><dd>Đánh dấu đã nộp</dd>
+    <dt><kbd>h</kbd></dt><dd>Ẩn job</dd>
+    <dt><kbd>/</kbd></dt><dd>Tìm kiếm</dd>
+  </dl>
+  <form method="dialog"><button class="btn">Đã hiểu</button></form>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
 
 <footer class="wrap foot">
   Tự động cập nhật 2 lần mỗi ngày, khoảng 7:00 và 17:00 (giờ VN), từ VietnamWorks, LinkedIn, TopDev, Vieclam24h, Glints, CareerViet.

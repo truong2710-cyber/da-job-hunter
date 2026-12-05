@@ -84,10 +84,13 @@ function renderHero() {
   const per = Math.max(1, Math.ceil(tallest / 24));   // dots per row, so the tallest column stays compact
   const min = +$("#minScore").value;
   $("#dots").style.setProperty("--per", per);
+  if (!renderHero.done) { renderHero.done = true; $("#dots").classList.add("intro"); setTimeout(() => $("#dots").classList.remove("intro"), 2000); }
   $("#dots").innerHTML = cols.map((b, i) => {
     const from = (lo + i) * 5;
-    return `<button class="col-dots ${from >= min ? "on" : ""} ${from >= 70 ? "strong" : ""}" data-min="${from}" aria-label="${b.length} job từ ${from} điểm, lọc từ mức này">
-      <span class="stack">${'<i></i>'.repeat(b.length)}</span><span class="x">${from % 10 ? "" : from}</span></button>`;
+    b.sort((x, y) => x.score - y.score);
+    return `<div class="col-dots ${from >= min ? "on" : ""} ${from >= 70 ? "strong" : ""}" style="--i:${i}">
+      <span class="stack">${b.map(j => `<i data-id="${esc(j.id)}" class="${tracker[j.id] ? "mine" : hidden[j.id] ? "gone" : ""}"></i>`).join("")}</span>
+      <button class="x" data-min="${from}" aria-label="Lọc job từ ${from} điểm (${b.length} job ở mức này)">${from % 10 ? "" : from}</button></div>`;
   }).join("");
 
   const urgency = j => { const n = daysLeft(j.deadline); return n !== null && n <= 7 ? 8 : 0; };
@@ -113,7 +116,7 @@ function renderGoal() {
 
 function filtered() {
   const q = norm($("#q").value.trim()), loc = $("#fLoc").value, src = $("#fSrc").value;
-  const min = +$("#minScore").value, onlyNew = $("#fNew").checked, bank = $("#fBank").checked, sal = $("#fSalary").checked, hideDone = $("#fHideDone").checked;
+  const soon = $("#fSoon").checked, min = +$("#minScore").value, onlyNew = $("#fNew").checked, bank = $("#fBank").checked, sal = $("#fSalary").checked, hideDone = $("#fHideDone").checked;
   const latest = DATA.updated.slice(0, 10);
   let J = DATA.jobs.filter(j => {
     if (isExpired(j) || j.score < min) return false;
@@ -121,6 +124,7 @@ function filtered() {
     if (src && j.source !== src && !(j.also_on || []).some(a => a.source === src)) return false;
     if (onlyNew && j.first_seen !== latest) return false;
     if (sal && !j.salary_max) return false;
+    if (soon && !(daysLeft(j.deadline) !== null && daysLeft(j.deadline) <= 7)) return false;
     if (hideDone && (tracker[j.id] || hidden[j.id])) return false;
     const hay = norm([j.title, j.company, j.skills.join(" "), j.matched.join(" "), j.missing.join(" "), j.desc.slice(0, 800)].join(" "));
     if (bank && !BANK_RE.test(hay)) return false;
@@ -174,7 +178,43 @@ function renderJobs() {
   $("#resultCount").textContent = `${J.length} job khớp bộ lọc`;
   $("#jobList").innerHTML = J.length ? J.slice(0, shown).map(jobCard).join("") : `<div class="empty">Không có job nào khớp bộ lọc. Hạ điểm tối thiểu hoặc bỏ bớt điều kiện.</div>`;
   $("#more").hidden = J.length <= shown;
-  $$(".col-dots").forEach(c => c.classList.toggle("on", +c.dataset.min >= +$("#minScore").value));
+  $$(".col-dots").forEach(c => c.classList.toggle("on", +c.querySelector(".x").dataset.min >= +$("#minScore").value));
+  const sel = selId && $(`.job[data-id="${CSS.escape(selId)}"]`);
+  if (sel) sel.classList.add("sel");
+  const state = { hn: $("#fLoc").value === "Hà Nội", bank: $("#fBank").checked, new: $("#fNew").checked, salary: $("#fSalary").checked, soon: $("#fSoon").checked };
+  $$("#quick button").forEach(b => b.setAttribute("aria-pressed", state[b.dataset.q]));
+}
+
+let selId = null;
+function selectJob(step) {
+  const cards = $$(".job"); if (!cards.length) return;
+  const i = Math.max(0, Math.min(cards.length - 1, cards.findIndex(c => c.dataset.id === selId) + step));
+  cards.forEach(c => c.classList.remove("sel"));
+  cards[i].classList.add("sel"); selId = cards[i].dataset.id;
+  cards[i].scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" });
+}
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* every quick action can be undone from the toast */
+let toastTimer;
+function toast(msg, undo) {
+  const t = $("#toast");
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button">Hoàn tác</button>' : ""}`;
+  t.hidden = false; t.classList.remove("in"); void t.offsetWidth; t.classList.add("in");
+  if (undo) t.querySelector("button").onclick = () => { undo(); t.hidden = true; };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 5000);
+}
+function act(id, kind) {
+  const prevT = tracker[id] ? JSON.parse(JSON.stringify(tracker[id])) : null, prevH = !!hidden[id];
+  const title = (byId(id)?.title || "").slice(0, 48);
+  if (kind === "hide") { prevH ? delete hidden[id] : (hidden[id] = true); LS.set("djh_hidden", hidden); renderAll(); }
+  else setStatus(id, kind);
+  const msg = { saved: "Đã lưu", applied: "Đã đánh dấu đã nộp", hide: prevH ? "Đã bỏ ẩn" : "Đã ẩn" }[kind];
+  toast(`${msg}: ${title}`, () => {
+    prevT ? tracker[id] = prevT : delete tracker[id];
+    prevH ? hidden[id] = true : delete hidden[id];
+    LS.set("djh_tracker", tracker); LS.set("djh_hidden", hidden); renderAll();
+  });
 }
 
 const byId = id => DATA.jobs.find(j => j.id === id) || tracker[id]?.job;
@@ -194,9 +234,13 @@ function markSeen(id) { if (!seen[id]) { seen[id] = today; LS.set("djh_seen", se
 
 function showDetail(id) {
   const j = byId(id); markSeen(id);
-  $("#modalBody").innerHTML = `<div class="mhead"><h3>${esc(j.title)}</h3><button class="close" data-m="close" aria-label="Đóng">×</button></div>
-    <p class="co">${esc(cleanCo(j.company))}</p>
-    <ul class="facts"><li>${esc(j.location)}</li><li>${esc(j.salary)}</li>${j.level ? `<li>${esc(j.level)}</li>` : ""}${j.deadline ? `<li>${deadlineText(j)}</li>` : ""}<li>Khớp ${j.score}/100</li></ul>
+  const list = filtered().map(x => x.id), idx = list.indexOf(id);
+  selId = id;
+  $("#modalBody").innerHTML = `<div class="mtop">${idx >= 0 ? `<div class="mnav"><button data-m="prev" aria-label="Job trước" ${idx <= 0 ? "disabled" : ""}>‹</button>
+      <span>${idx + 1} / ${list.length}</span><button data-m="next" aria-label="Job sau" ${idx >= list.length - 1 ? "disabled" : ""}>›</button></div>` : "<span></span>"}
+      <button class="close" data-m="close" aria-label="Đóng">×</button></div>
+    <div class="mhead"><div class="mscore ${scoreCls(j.score)}"><b>${j.score}</b><span>điểm khớp</span></div><div><h3>${esc(j.title)}</h3><p class="co">${esc(cleanCo(j.company))}</p></div></div>
+    <ul class="facts"><li>${esc(j.location)}</li><li>${esc(j.salary)}</li>${j.level ? `<li>${esc(j.level)}</li>` : ""}${j.deadline ? `<li>${deadlineText(j)}</li>` : ""}</ul>
     <div class="actions"><a class="btn" href="${safeUrl(j.url)}" target="_blank" rel="noopener">Ứng tuyển</a>
       <button class="btn ghost" data-m="letter">Viết thư</button>
       <button class="btn ghost" data-m="saved">Lưu</button>
@@ -206,7 +250,8 @@ function showDetail(id) {
     <p class="tip"><b>Gợi ý khi nộp:</b> ${tips(j)}</p>
     <div class="desc">${esc(j.desc || "Nguồn này không cung cấp mô tả. Mở trang ứng tuyển để xem chi tiết.")}</div>`;
   $("#modal").dataset.id = id;
-  $("#modal").showModal();
+  $("#modal").dataset.prev = list[idx - 1] || ""; $("#modal").dataset.next = list[idx + 1] || "";
+  if (!$("#modal").open) $("#modal").showModal();
   $("#modalBody").scrollTop = 0;
 }
 
@@ -231,8 +276,8 @@ function renderBoard() {
   const items = Object.entries(tracker);
   $("#board").innerHTML = STATUSES.map(([k, label]) => {
     const list = items.filter(([, t]) => t.status === k).sort((a, b) => (b[1].updated || "").localeCompare(a[1].updated || ""));
-    return `<div class="col"><h4><span>${label}</span><span>${list.length}</span></h4>${list.map(([id, t]) => `
-      <div class="tcard" data-id="${esc(id)}">
+    return `<div class="col" data-status="${k}"><h4><span>${label}</span><span>${list.length}</span></h4>${list.map(([id, t]) => `
+      <div class="tcard" data-id="${esc(id)}" draggable="true">
         <b>${t.job?.url ? `<a href="${esc(t.job.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(t.job.title)}</a>` : esc(t.job?.title)}</b>
         <div class="muted">${esc(cleanCo(t.job?.company))}${t.job?.location ? ", " + esc(t.job.location) : ""}<br>
           ${t.applied ? `Nộp: ${esc(t.applied.split("-").reverse().join("/"))}` : `Lưu: ${esc((t.added || "").split("-").reverse().join("/"))}`}</div>
@@ -420,10 +465,10 @@ function switchTab(t) {
 function bind() {
   $$(".tab").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
   if (location.hash && $("#tab-" + location.hash.slice(1))) switchTab(location.hash.slice(1));
-  const saveF = () => LS.set("djh_filters", { q: $("#q").value, loc: $("#fLoc").value, src: $("#fSrc").value, sort: $("#fSort").value, min: $("#minScore").value, nw: $("#fNew").checked, bank: $("#fBank").checked, sal: $("#fSalary").checked, hd: $("#fHideDone").checked });
+  const saveF = () => LS.set("djh_filters", { q: $("#q").value, loc: $("#fLoc").value, src: $("#fSrc").value, sort: $("#fSort").value, min: $("#minScore").value, nw: $("#fNew").checked, bank: $("#fBank").checked, sal: $("#fSalary").checked, hd: $("#fHideDone").checked, soon: $("#fSoon").checked });
   const f = LS.get("djh_filters", null);
-  if (f) { $("#q").value = f.q; $("#fLoc").value = f.loc; $("#fSrc").value = f.src; $("#fSort").value = f.sort; $("#minScore").value = f.min; $("#fNew").checked = f.nw; $("#fBank").checked = f.bank; $("#fSalary").checked = f.sal; $("#fHideDone").checked = f.hd; }
-  ["q", "fLoc", "fSrc", "fSort", "minScore", "fNew", "fBank", "fSalary", "fHideDone"].forEach(id => $("#" + id).addEventListener("input", () => { shown = 40; saveF(); renderJobs(); }));
+  if (f) { $("#q").value = f.q; $("#fLoc").value = f.loc; $("#fSrc").value = f.src; $("#fSort").value = f.sort; $("#minScore").value = f.min; $("#fNew").checked = f.nw; $("#fBank").checked = f.bank; $("#fSalary").checked = f.sal; $("#fHideDone").checked = f.hd; $("#fSoon").checked = !!f.soon; }
+  ["q", "fLoc", "fSrc", "fSort", "minScore", "fNew", "fBank", "fSalary", "fSoon", "fHideDone"].forEach(id => $("#" + id).addEventListener("input", () => { shown = 40; saveF(); renderJobs(); }));
   $("#more").onclick = () => { shown += 40; renderJobs(); };
 
   $("#jobList").addEventListener("click", e => {
@@ -432,10 +477,10 @@ function bind() {
     switch (a.dataset.act) {
       case "detail": e.preventDefault(); showDetail(id); break;
       case "open": markSeen(id); break;
-      case "save": tracker[id] ? switchTab("tracker") : setStatus(id, "saved"); break;
-      case "applied": setStatus(id, "applied"); break;
+      case "save": tracker[id] ? switchTab("tracker") : act(id, "saved"); break;
+      case "applied": act(id, "applied"); break;
       case "letter": openLetter(id); break;
-      case "hide": hidden[id] ? delete hidden[id] : (hidden[id] = true); LS.set("djh_hidden", hidden); renderHero(); renderJobs(); break;
+      case "hide": act(id, "hide"); break;
     }
   });
   $("#board").addEventListener("change", e => {
@@ -488,14 +533,70 @@ function bind() {
     const m = $("#modal"), act = e.target.closest("[data-m]")?.dataset.m;
     if (e.target === m || act === "close") return m.close();
     if (act === "letter") openLetter(m.dataset.id);
-    if (act === "saved" || act === "applied") { setStatus(m.dataset.id, act); m.close(); }
+    if (act === "saved" || act === "applied") { const id = m.dataset.id; m.close(); window.act(id, act); }
+    if ((act === "prev" || act === "next") && m.dataset[act]) showDetail(m.dataset[act]);
   });
   $("#dots").addEventListener("click", e => {
-    const c = e.target.closest(".col-dots"); if (!c) return;
-    $("#minScore").value = c.dataset.min;
+    const dot = e.target.closest("i[data-id]");
+    if (dot) return showDetail(dot.dataset.id);
+    const x = e.target.closest(".x"); if (!x) return;
+    $("#minScore").value = x.dataset.min;
     $("#minScore").dispatchEvent(new Event("input"));
-    $(".workspace").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    $(".workspace").scrollIntoView({ behavior: reduced() ? "auto" : "smooth" });
+  });
+  $("#dots").addEventListener("mouseover", e => {
+    const dot = e.target.closest("i[data-id]"), tip = $("#tipPop");
+    if (!dot) return;
+    const j = byId(dot.dataset.id), wrap = $(".field-wrap").getBoundingClientRect(), r = dot.getBoundingClientRect();
+    tip.innerHTML = `<b class="${scoreCls(j.score)}">${j.score}</b><span><strong>${esc(j.title)}</strong><small>${esc(cleanCo(j.company))}, ${esc(j.location)}</small>
+      ${tracker[j.id] ? `<em>${esc(STATUSES.find(s => s[0] === tracker[j.id].status)[1])}</em>` : ""}</span>`;
+    tip.hidden = false;
+    const left = Math.min(Math.max(r.left - wrap.left - 120, 0), wrap.width - tip.offsetWidth);
+    tip.style.left = left + "px";
+    tip.style.top = (r.top - wrap.top - tip.offsetHeight - 10) + "px";
+  });
+  $("#dots").addEventListener("mouseleave", () => $("#tipPop").hidden = true);
+  $("#quick").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    const ctl = { hn: "#fLoc", bank: "#fBank", new: "#fNew", salary: "#fSalary", soon: "#fSoon" }[b.dataset.q];
+    if (b.dataset.q === "hn") $(ctl).value = on ? "Hà Nội" : ""; else $(ctl).checked = on;
+    $(ctl).dispatchEvent(new Event("input"));
+  });
+  $("#keysBtn").onclick = () => $("#keys").showModal();
+  $("#keys").addEventListener("click", e => { if (e.target.id === "keys") e.target.close(); });
+  document.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const m = $("#modal");
+    if (m.open) {
+      const dir = { ArrowRight: "next", ArrowLeft: "prev" }[e.key];
+      if (dir && m.dataset[dir]) { e.preventDefault(); showDetail(m.dataset[dir]); }
+      return;
+    }
+    if ($("#keys").open) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { if (e.key === "Escape") document.activeElement.blur(); return; }
+    if (e.key === "?") return $("#keys").showModal();
+    if (!$("#tab-jobs").classList.contains("active")) return;
+    const id = selId && $(`.job[data-id="${CSS.escape(selId)}"]`) ? selId : null;
+    const keys = {
+      "/": () => $("#q").focus(), j: () => selectJob(1), k: () => selectJob(-1),
+      Enter: () => id && showDetail(id), o: () => id && window.open(byId(id).url, "_blank", "noopener"),
+      s: () => id && !tracker[id] && act(id, "saved"), a: () => id && act(id, "applied"), h: () => id && act(id, "hide"),
+    };
+    if (keys[e.key] && !(e.key === "Enter" && document.activeElement.closest("button,a"))) { e.preventDefault(); keys[e.key](); }
+  });
+  // tracker board drag & drop
+  const board = $("#board");
+  board.addEventListener("dragstart", e => { const c = e.target.closest(".tcard"); if (!c) return; e.dataTransfer.setData("text/plain", c.dataset.id); e.dataTransfer.effectAllowed = "move"; c.classList.add("dragging"); });
+  board.addEventListener("dragend", e => { e.target.closest?.(".tcard")?.classList.remove("dragging"); $$(".col.over").forEach(c => c.classList.remove("over")); });
+  board.addEventListener("dragover", e => { const col = e.target.closest(".col"); if (!col) return; e.preventDefault(); $$(".col.over").forEach(c => c !== col && c.classList.remove("over")); col.classList.add("over"); });
+  board.addEventListener("drop", e => {
+    const col = e.target.closest(".col"), id = e.dataTransfer.getData("text/plain"); if (!col || !tracker[id]) return;
+    e.preventDefault();
+    if (tracker[id].status !== col.dataset.status) { setStatus(id, col.dataset.status); toast(`Đã chuyển sang ${STATUSES.find(s => s[0] === col.dataset.status)[1]}`); }
+    $$(".col.over").forEach(c => c.classList.remove("over"));
   });
   $("#picks").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) showDetail(b.dataset.id); });
 }
+window.act = act;
 boot();
