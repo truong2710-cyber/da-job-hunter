@@ -3,7 +3,7 @@
   --brand:#2743e3;--on-brand:#fff;--brand-soft:#e6e9fd;--ok:#08745a;--gap:#a04f00;--bad:#b3261e;
   --display:"Bricolage Grotesque","Be Vietnam Pro",system-ui,sans-serif;
   --text:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --band:#111c47;
+  --band:#dfe5fb;
   color-scheme:light dark;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
@@ -202,17 +202,21 @@ svg text{fill:var(--muted);font-size:11px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 
 /* ---------- signature: the night-sky score field ---------- */
-.hero.band{--ink:#eef1fb;--muted:#a9b3d6;--line:rgba(255,255,255,.13);--surface:rgba(255,255,255,.06);--ok:#5fe3b7;--brand:#9aabff;--gap:#ffc368;--brand-soft:rgba(154,171,255,.16);
+.hero.band{--ink:#14213d;--muted:#4b5677;--line:rgba(20,33,61,.12);--surface:rgba(255,255,255,.72);--ok:#08805f;--brand:#2743e3;--gap:#d27300;--brand-soft:rgba(39,67,227,.1);
+  --dot:rgba(20,33,61,.14);--glow-ok:none;--glow-mine:0 0 0 2px rgba(210,115,0,.25),0 0 8px rgba(210,115,0,.55);--head:#0f1a3d;
   background:var(--band);color:var(--ink);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax);margin-top:-28px;padding:44px 0 36px}
-.band h2{color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hero.band{--ink:#eef1fb;--muted:#a9b3d6;--line:rgba(255,255,255,.13);--surface:rgba(255,255,255,.06);--ok:#5fe3b7;--brand:#9aabff;--gap:#ffc368;--brand-soft:rgba(154,171,255,.16);--dot:rgba(255,255,255,.14);--glow-ok:0 0 7px rgba(95,227,183,.55);--glow-mine:0 0 0 2px rgba(255,195,104,.35),0 0 10px rgba(255,195,104,.9);--head:#fff}}
+:root[data-theme=dark] .hero.band{--ink:#eef1fb;--muted:#a9b3d6;--line:rgba(255,255,255,.13);--surface:rgba(255,255,255,.06);--ok:#5fe3b7;--brand:#9aabff;--gap:#ffc368;--brand-soft:rgba(154,171,255,.16);--dot:rgba(255,255,255,.14);--glow-ok:0 0 7px rgba(95,227,183,.55);--glow-mine:0 0 0 2px rgba(255,195,104,.35),0 0 10px rgba(255,195,104,.9);--head:#fff}
+.band h2{color:var(--head)}
+.band .picks{box-shadow:0 1px 2px rgba(20,33,61,.06)}
 .band .picks{border:1px solid var(--line)}
 .field-wrap{position:relative;margin-top:auto}
 .band .dots{margin-top:0}
 .stack i{transition:transform .12s}
-.band .stack i{background:rgba(255,255,255,.14);cursor:pointer}
+.band .stack i{background:var(--dot);cursor:pointer}
 .band .col-dots.on .stack i{background:var(--brand)}
-.band .col-dots.on.strong .stack i{background:var(--ok);box-shadow:0 0 7px rgba(95,227,183,.55)}
-.hero.band .col-dots .stack i.mine{background:var(--gap)!important;box-shadow:0 0 0 2px rgba(255,195,104,.35),0 0 10px rgba(255,195,104,.9)!important}
+.band .col-dots.on.strong .stack i{background:var(--ok);box-shadow:var(--glow-ok)}
+.hero.band .col-dots .stack i.mine{background:var(--gap)!important;box-shadow:var(--glow-mine)!important}
 .band .stack i.gone{opacity:.25}
 .stack i:hover{transform:scale(1.9);position:relative;z-index:1}
 .col-dots{cursor:default}
