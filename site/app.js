@@ -8,7 +8,7 @@ const LS = {
   set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
 };
 const STATUSES = [
-  ["saved", "⭐ Đã lưu"], ["applied", "📨 Đã nộp"], ["interview", "🗣 Phỏng vấn"], ["offer", "🎉 Offer"], ["rejected", "✖ Không đạt"],
+  ["saved", "Đã lưu"], ["applied", "Đã nộp"], ["interview", "Phỏng vấn"], ["offer", "Offer"], ["rejected", "Không đạt"],
 ];
 const BANK_RE = /ngan hang|bank|tai chinh|finance|tin dung|credit|chung khoan|securities|bao hiem|insurance|fintech/;
 
@@ -31,9 +31,11 @@ function closedReason(id, job) {
 function deadlineText(j) {
   const n = daysLeft(j.deadline);
   if (n === null) return "";
-  const d = j.deadline.split("-").reverse().join("/");
-  return n < 0 ? `⛔ hết hạn ${d}` : n <= 7 ? `<b class="soon">⌛ ${n === 0 ? "hết hạn hôm nay" : `còn ${n} ngày`} (${d})</b>` : `⌛ hạn ${d}`;
+  const d = j.deadline.split("-").reverse().slice(0, 2).join("/");
+  return n < 0 ? `Đã hết hạn ${d}` : n <= 7 ? `<b class="soon">${n === 0 ? "Hết hạn hôm nay" : `Còn ${n} ngày`}</b>` : `Hạn ${d}`;
 }
+const cleanCo = c => String(c || "").replace(/\s*-\s*https?:\S*$/i, "").trim();
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
 
 /* ---------------------------------------------------------------- boot */
 async function boot() {
@@ -49,7 +51,7 @@ async function boot() {
     return;
   }
   const upd = new Date(DATA.updated);
-  $("#updated").textContent = `Cập nhật ${upd.toLocaleString("vi-VN", { dateStyle: "medium", timeStyle: "short" })} · ${DATA.total} job đang mở`;
+  $("#updated").textContent = `Cập nhật ${upd.toLocaleString("vi-VN", { dateStyle: "medium", timeStyle: "short" })}, ${DATA.total} job đang mở`;
   const srcs = Object.keys(DATA.counts || {});
   $("#fSrc").innerHTML += srcs.map(s => `<option>${esc(s)}</option>`).join("");
   $("#log").textContent = (DATA.log || []).join("\n");
@@ -58,32 +60,54 @@ async function boot() {
 }
 
 function renderAll() {
-  renderKpis(); renderGoal(); renderJobs(); renderBoard(); renderMarket(); renderTools();
+  renderHero(); renderGoal(); renderJobs(); renderBoard(); renderMarket(); renderTools();
   $("#trackCount").textContent = Object.keys(tracker).length;
 }
 
 /* ---------------------------------------------------------------- jobs tab */
-function renderKpis() {
-  const J = DATA.jobs;
-  const good = J.filter(j => j.score >= 70).length;
-  const newGood = J.filter(j => j.first_seen === DATA.updated.slice(0, 10) && j.score >= 60).length;
-  const hn = J.filter(j => j.location === "Hà Nội").length;
-  const unseen = J.filter(j => j.score >= 70 && !seen[j.id] && !tracker[j.id] && !hidden[j.id]).length;
-  $("#kpis").innerHTML = [
-    [DATA.new_today, "job mới hôm nay"], [newGood, "job mới phù hợp (≥60đ)"], [good, "job rất phù hợp (≥70đ)"],
-    [unseen, "job phù hợp bạn chưa xem"], [hn, "job ở Hà Nội"],
-  ].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+const openJobs = () => DATA.jobs.filter(j => !isExpired(j));
+const binOf = s => Math.min(19, Math.floor(s / 5));
+function renderHero() {
+  const J = openJobs(), todo = J.filter(j => !tracker[j.id] && !hidden[j.id]);
+  const strong = todo.filter(j => j.score >= 70);
+  const fresh = strong.filter(j => j.first_seen === DATA.updated.slice(0, 10)).length;
+  $("#headline").textContent = strong.length ? `${strong.length} job khớp tốt đang chờ bạn nộp` : "Chưa có job khớp tốt nào đang chờ";
+  $("#lede").textContent = `Trong ${J.length} job đang mở, đây là những job đạt từ 70 điểm và bạn chưa lưu, nộp hay ẩn.${fresh ? ` ${fresh} job mới xuất hiện hôm nay.` : ""}`;
+
+  const bins = Array.from({ length: 20 }, () => []);
+  J.forEach(j => bins[binOf(j.score)].push(j));
+  let lo = bins.findIndex(b => b.length), hi = 19;
+  while (hi > 0 && !bins[hi].length) hi--;
+  lo = Math.max(0, lo);
+  const cols = bins.slice(lo, hi + 1), tallest = Math.max(1, ...cols.map(b => b.length));
+  const per = Math.max(1, Math.ceil(tallest / 24));   // dots per row, so the tallest column stays compact
+  const min = +$("#minScore").value;
+  $("#dots").style.setProperty("--per", per);
+  $("#dots").innerHTML = cols.map((b, i) => {
+    const from = (lo + i) * 5;
+    return `<button class="col-dots ${from >= min ? "on" : ""} ${from >= 70 ? "strong" : ""}" data-min="${from}" aria-label="${b.length} job từ ${from} điểm, lọc từ mức này">
+      <span class="stack">${'<i></i>'.repeat(b.length)}</span><span class="x">${from % 10 ? "" : from}</span></button>`;
+  }).join("");
+
+  const urgency = j => { const n = daysLeft(j.deadline); return n !== null && n <= 7 ? 8 : 0; };
+  const used = new Set();
+  const picks = todo.filter(j => !j.stale && (j.location === "Hà Nội" || j.location === "Remote"))
+    .sort((a, b) => b.score + urgency(b) - a.score - urgency(a))
+    .filter(j => !used.has(norm(j.company).slice(0, 14)) && used.add(norm(j.company).slice(0, 14))).slice(0, 3);
+  $("#picks").innerHTML = picks.length ? picks.map(j => `<li><button data-id="${esc(j.id)}">
+      <b class="${scoreCls(j.score)}">${j.score}</b><span><strong>${esc(j.title)}</strong>
+      <small>${esc(cleanCo(j.company))}${j.deadline ? `<br>${deadlineText(j)}` : ""}</small></span></button></li>`).join("")
+    : `<li class="muted">Bạn đã xử lý hết job nổi bật ở Hà Nội.</li>`;
 }
 
-function weekStart() { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day); return d.toISOString().slice(0, 10); }
+function weekStart() { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day); return localDate(d); }
 function renderGoal() {
   const ws = weekStart();
   const n = Object.values(tracker).filter(t => t.status !== "saved" && t.applied && t.applied >= ws).length;
   const g = +settings.goal || 10, pct = Math.min(100, Math.round(n / g * 100));
   const follow = Object.values(tracker).filter(needsFollowUp).length;
-  $("#goal").innerHTML = `<b>Mục tiêu tuần:</b> ${n}/${g} đơn đã nộp <div class="bar"><i style="width:${pct}%"></i></div>
-    ${follow ? `<span class="chip warn">⏰ ${follow} đơn nên follow-up</span>` : ""}
-    <span class="muted" style="margin:0">${pct >= 100 ? "Tuyệt vời, đã đạt mục tiêu! 🎉" : `Còn ${g - n} đơn nữa`}</span>`;
+  $("#goal").innerHTML = `<p><span>Tuần này đã nộp</span><b>${n}/${g}</b></p><div class="bar"><i style="width:${pct}%"></i></div>
+    <p class="muted">${pct >= 100 ? "Đã đạt mục tiêu tuần." : `Còn ${g - n} đơn nữa.`}${follow ? ` <span class="soon">${follow} đơn nên follow-up.</span>` : ""}</p>`;
 }
 
 function filtered() {
@@ -118,34 +142,28 @@ function ago(d) {
 const scoreCls = s => s >= 75 ? "s-hi" : s >= 55 ? "s-md" : "s-lo";
 
 function jobCard(j) {
-  const latest = DATA.updated.slice(0, 10);
   const t = tracker[j.id];
-  const chips = [
-    j.first_seen === latest ? `<span class="chip new">MỚI</span>` : "",
-    `<span class="chip src">${esc(j.source)}</span>`,
-    ...(j.also_on || []).map(a => `<a class="chip src" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.source)}</a>`),
-    ...j.matched.slice(0, 7).map(s => `<span class="chip ok">✓ ${esc(s)}</span>`),
-    ...j.missing.slice(0, 4).map(s => `<span class="chip gap">＋ ${esc(s)}</span>`),
-    ...j.warnings.slice(0, 2).map(s => `<span class="chip warn">⚠ ${esc(s)}</span>`),
-    !j.detail_known ? `<span class="chip">chưa có mô tả chi tiết</span>` : "",
-    j.stale ? `<span class="chip warn" title="Không thấy trong lần quét gần nhất – kiểm tra lại link">có thể đã đóng</span>` : "",
-  ].join("");
-  return `<article class="job ${seen[j.id] ? "" : ""}" data-id="${esc(j.id)}">
-    <div class="score ${scoreCls(j.score)}" title="Điểm phù hợp với CV">${j.score}</div>
-    <div>
-      <h4><a href="#" data-act="detail">${esc(j.title)}</a></h4>
-      <div class="meta"><span class="co">${esc(j.company || "—")}</span><span>📍 ${esc(j.location)}</span>
-        <span>💰 ${esc(j.salary || "—")}</span><span>🕒 ${esc(ago(j.posted || j.first_seen))}</span>
-        ${j.deadline ? `<span>${deadlineText(j)}</span>` : ""}
-        ${t ? `<span><b>${esc(STATUSES.find(s => s[0] === t.status)[1])}</b></span>` : ""}</div>
-      <div class="chips">${chips}</div>
+  const src = [esc(j.source), ...(j.also_on || []).map(x => `<a href="${safeUrl(x.url)}" target="_blank" rel="noopener">${esc(x.source)}</a>`)].join(", ");
+  const flags = [...j.warnings.slice(0, 2).map(esc), j.stale ? "Có thể đã đóng" : "", !j.detail_known ? "Chưa có mô tả chi tiết" : ""].filter(Boolean);
+  return `<article class="job" data-id="${esc(j.id)}">
+    <div class="score ${scoreCls(j.score)}" title="Điểm khớp với CV"><b>${j.score}</b><span><i style="width:${j.score}%"></i></span></div>
+    <div class="body">
+      <h4><button data-act="detail">${esc(j.title)}</button>${j.first_seen === DATA.updated.slice(0, 10) ? ' <em class="new">Mới</em>' : ""}</h4>
+      <p class="co">${esc(cleanCo(j.company) || "Chưa rõ công ty")}</p>
+      <ul class="facts"><li>${esc(j.location)}</li><li>${esc(j.salary || "Không công bố")}</li><li>Đăng ${esc(ago(j.posted || j.first_seen))}</li>
+        ${j.deadline ? `<li>${deadlineText(j)}</li>` : ""}<li>${src}</li>${t ? `<li><b>${esc(STATUSES.find(s => s[0] === t.status)[1])}</b></li>` : ""}</ul>
+      ${j.matched.length ? `<p class="skills has"><span>Bạn có</span> ${j.matched.slice(0, 7).map(esc).join(", ")}</p>` : ""}
+      ${j.missing.length ? `<p class="skills lacks"><span>Còn thiếu</span> ${j.missing.slice(0, 4).map(esc).join(", ")}</p>` : ""}
+      ${flags.length ? `<p class="skills flag">${flags.join(". ")}</p>` : ""}
     </div>
     <div class="jact">
-      <a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener" data-act="open">Ứng tuyển ↗</a>
-      <button class="btn ghost sm" data-act="save">${t ? "Đổi trạng thái" : "⭐ Lưu"}</button>
-      <button class="btn ghost sm" data-act="applied">📨 Đã nộp</button>
-      <button class="btn ghost sm" data-act="letter">✉️ Thư</button>
-      <button class="btn ghost sm" data-act="hide">${hidden[j.id] ? "Bỏ ẩn" : "🙈 Ẩn"}</button>
+      <a class="btn" href="${safeUrl(j.url)}" target="_blank" rel="noopener" data-act="open">Ứng tuyển</a>
+      <div class="quiet">
+        <button data-act="save">${t ? "Xem theo dõi" : "Lưu"}</button>
+        <button data-act="applied">Đã nộp</button>
+        <button data-act="letter">Viết thư</button>
+        <button data-act="hide">${hidden[j.id] ? "Bỏ ẩn" : "Ẩn"}</button>
+      </div>
     </div>
   </article>`;
 }
@@ -153,9 +171,10 @@ function jobCard(j) {
 function renderJobs() {
   $("#minScoreV").textContent = $("#minScore").value;
   const J = filtered();
-  $("#resultCount").textContent = `${J.length} job`;
-  $("#jobList").innerHTML = J.length ? J.slice(0, shown).map(jobCard).join("") : `<div class="empty card">Không có job nào khớp bộ lọc. Thử hạ điểm tối thiểu hoặc bỏ bớt điều kiện.</div>`;
-  $("#more").style.display = J.length > shown ? "block" : "none";
+  $("#resultCount").textContent = `${J.length} job khớp bộ lọc`;
+  $("#jobList").innerHTML = J.length ? J.slice(0, shown).map(jobCard).join("") : `<div class="empty">Không có job nào khớp bộ lọc. Hạ điểm tối thiểu hoặc bỏ bớt điều kiện.</div>`;
+  $("#more").hidden = J.length <= shown;
+  $$(".col-dots").forEach(c => c.classList.toggle("on", +c.dataset.min >= +$("#minScore").value));
 }
 
 const byId = id => DATA.jobs.find(j => j.id === id) || tracker[id]?.job;
@@ -175,21 +194,21 @@ function markSeen(id) { if (!seen[id]) { seen[id] = today; LS.set("djh_seen", se
 
 function showDetail(id) {
   const j = byId(id); markSeen(id);
-  $("#modalBody").innerHTML = `<div class="mhead"><div><h3 style="font-size:18px;margin-bottom:4px">${esc(j.title)}</h3>
-      <div class="meta"><span class="co">${esc(j.company)}</span><span>📍 ${esc(j.location)}</span><span>💰 ${esc(j.salary)}</span><span>${esc(j.level || "")}</span></div></div>
-      <button class="close" onclick="modal.close()">×</button></div>
-    <p><b class="${scoreCls(j.score)}">Điểm phù hợp: ${j.score}/100</b></p>
-    ${j.matched.length ? `<p><b>Bạn đáp ứng:</b> ${j.matched.map(s => `<span class="chip ok">${esc(s)}</span>`).join(" ")}</p>` : ""}
-    ${j.missing.length ? `<p><b>Còn thiếu / nên nhấn mạnh khả năng học nhanh:</b> ${j.missing.map(s => `<span class="chip gap">${esc(s)}</span>`).join(" ")}</p>` : ""}
-    ${j.warnings.length ? `<p><b>Lưu ý:</b> ${j.warnings.map(s => `<span class="chip warn">${esc(s)}</span>`).join(" ")}</p>` : ""}
-    ${j.skills?.length ? `<p class="muted">Tag kỹ năng từ nguồn: ${esc(j.skills.join(", "))}</p>` : ""}
-    <div class="desc">${esc(j.desc || "Nguồn này không cung cấp mô tả trong trang danh sách – mở link gốc để xem chi tiết.")}</div>
-    <p class="muted" style="margin-top:12px">💡 Gợi ý: ${tips(j)}</p>
-    <div class="actions"><a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">Mở trang ứng tuyển ↗</a>
-      <button class="btn ghost" onclick="openLetter('${esc(j.id)}')">✉️ Tạo thư xin việc</button>
-      <button class="btn ghost" onclick="setStatus('${esc(j.id)}','saved');modal.close()">⭐ Lưu</button>
-      <button class="btn ghost" onclick="setStatus('${esc(j.id)}','applied');modal.close()">📨 Đánh dấu đã nộp</button></div>`;
+  $("#modalBody").innerHTML = `<div class="mhead"><h3>${esc(j.title)}</h3><button class="close" data-m="close" aria-label="Đóng">×</button></div>
+    <p class="co">${esc(cleanCo(j.company))}</p>
+    <ul class="facts"><li>${esc(j.location)}</li><li>${esc(j.salary)}</li>${j.level ? `<li>${esc(j.level)}</li>` : ""}${j.deadline ? `<li>${deadlineText(j)}</li>` : ""}<li>Khớp ${j.score}/100</li></ul>
+    <div class="actions"><a class="btn" href="${safeUrl(j.url)}" target="_blank" rel="noopener">Ứng tuyển</a>
+      <button class="btn ghost" data-m="letter">Viết thư</button>
+      <button class="btn ghost" data-m="saved">Lưu</button>
+      <button class="btn ghost" data-m="applied">Đánh dấu đã nộp</button></div>
+    ${j.matched?.length ? `<p class="skills has"><span>Bạn có</span> ${j.matched.map(esc).join(", ")}</p>` : ""}
+    ${j.missing?.length ? `<p class="skills lacks"><span>Còn thiếu</span> ${j.missing.map(esc).join(", ")}</p>` : ""}
+    ${j.warnings?.length ? `<p class="skills flag">${j.warnings.map(esc).join(". ")}</p>` : ""}
+    <p class="tip"><b>Gợi ý khi nộp:</b> ${tips(j)}</p>
+    <div class="desc">${esc(j.desc || "Nguồn này không cung cấp mô tả. Mở trang ứng tuyển để xem chi tiết.")}</div>`;
+  $("#modal").dataset.id = id;
   $("#modal").showModal();
+  $("#modalBody").scrollTop = 0;
 }
 
 function tips(j) {
@@ -216,13 +235,13 @@ function renderBoard() {
     return `<div class="col"><h4><span>${label}</span><span>${list.length}</span></h4>${list.map(([id, t]) => `
       <div class="tcard" data-id="${esc(id)}">
         <b>${t.job?.url ? `<a href="${esc(t.job.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(t.job.title)}</a>` : esc(t.job?.title)}</b>
-        <div class="muted">${esc(t.job?.company || "")} · ${esc(t.job?.location || "")}<br>
+        <div class="muted">${esc(cleanCo(t.job?.company))}${t.job?.location ? ", " + esc(t.job.location) : ""}<br>
           ${t.applied ? `Nộp: ${esc(t.applied.split("-").reverse().join("/"))}` : `Lưu: ${esc((t.added || "").split("-").reverse().join("/"))}`}</div>
-        ${closedReason(id, t.job) ? `<div class="closed">⛔ ${esc(closedReason(id, t.job))}</div>` : t.job?.deadline ? `<div class="muted">${deadlineText(DATA.jobs.find(j => j.id === id) || t.job)}</div>` : ""}
-        ${needsFollowUp(t) ? `<div class="follow">⏰ Đã ${Math.round((new Date(today) - new Date(t.updated || t.applied)) / 864e5)} ngày – nên gửi email follow-up</div>` : ""}
+        ${closedReason(id, t.job) ? `<div class="closed">${esc(closedReason(id, t.job))}</div>` : t.job?.deadline ? `<div class="muted">${deadlineText(DATA.jobs.find(j => j.id === id) || t.job)}</div>` : ""}
+        ${needsFollowUp(t) ? `<div class="follow">Đã ${Math.round((new Date(today) - new Date(t.updated || t.applied)) / 864e5)} ngày – nên gửi email follow-up</div>` : ""}
         <select data-act="status">${STATUSES.map(([v, l]) => `<option value="${v}" ${v === t.status ? "selected" : ""}>${l}</option>`).join("")}</select>
         <textarea data-act="note" rows="2" placeholder="Ghi chú: người liên hệ, lịch PV, lương deal…">${esc(t.note || "")}</textarea>
-        <div class="trow"><button class="btn ghost sm" data-act="letter">✉️ Thư</button><button class="btn ghost sm" data-act="remove">Xoá</button></div>
+        <div class="trow"><button class="btn ghost sm" data-act="letter">Viết thư</button><button class="btn ghost sm" data-act="remove">Xoá</button></div>
       </div>`).join("")}</div>`;
   }).join("");
 }
@@ -254,7 +273,7 @@ function renderMarket() {
   bars($("#skillChart"), sd, sd[0]?.[1] || 1, k => mine.has(k) ? "ok" : "gap");
   const gaps = sd.filter(([k]) => !mine.has(k));
   $("#gapList").innerHTML = gaps.length ? gaps.slice(0, 6).map(([k, v]) =>
-    `<div class="gapitem"><b>${esc(k)}</b> <span class="muted">· xuất hiện ở ${v} job</span><br>${esc(LEARN[k] || "")}</div>`).join("") : "<p class='muted'>Không có khoảng trống lớn 🎉</p>";
+    `<div class="gapitem"><b>${esc(k)}</b> <span class="muted">có trong ${v} job</span><br>${esc(LEARN[k] || "")}</div>`).join("") : "<p class='muted'>Không có khoảng trống lớn</p>";
   const c = Object.entries(DATA.counts || {}).sort((a, b) => b[1] - a[1]);
   bars($("#srcChart"), c, c[0]?.[1] || 1);
   // companies
@@ -267,7 +286,7 @@ function renderMarket() {
   if (sal.length) {
     const b = [["<15", 0, 15], ["15–20", 15, 20], ["20–30", 20, 30], ["30–45", 30, 45], ["45+", 45, 1e9]].map(([l, a, z]) => [l, sal.filter(s => s >= a && s < z).length]);
     const sorted = [...sal].sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
-    $("#salary").innerHTML = `<p class="muted">${sal.length} job công bố lương · trung vị ≈ <b>${med.toFixed(0)} triệu</b></p><div class="bars" id="salBars"></div>`;
+    $("#salary").innerHTML = `<p class="muted">${sal.length} job công bố lương, trung vị ≈ <b>${med.toFixed(0)} triệu</b></p><div class="bars" id="salBars"></div>`;
     bars($("#salBars"), b, Math.max(...b.map(x => x[1])) || 1);
   } else $("#salary").innerHTML = "<p class='muted'>Chưa đủ dữ liệu.</p>";
   // trend
@@ -281,7 +300,7 @@ function renderMarket() {
     <path d="${line("good")}" fill="none" stroke="var(--ok)" stroke-width="2"/>
     <path d="${line("new")}" fill="none" stroke="var(--gap)" stroke-width="2" stroke-dasharray="4 3"/>
     <text x="${P}" y="14">${mx}</text><text x="${P}" y="${Hh - 8}">${H[0].date.slice(5)}</text><text x="${W - P - 30}" y="${Hh - 8}">${H.at(-1).date.slice(5)}</text></svg>
-    <p class="muted"><span class="dot" style="background:var(--brand)"></span> tổng job · <span class="dot ok"></span> job ≥70đ · <span class="dot gap"></span> job mới</p>`;
+    <p class="muted"><span class="dot" style="background:var(--brand)"></span> tổng job &nbsp; <span class="dot ok"></span> job từ 70 điểm &nbsp; <span class="dot gap"></span> job mới</p>`;
 }
 
 /* ---------------------------------------------------------------- tools */
@@ -301,7 +320,7 @@ const EXT = [
 const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function renderExt() {
   const q = $("#extQ").value || "data analyst", l = $("#extLoc").value;
-  $("#extLinks").innerHTML = EXT.map(([n, f]) => `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(f(q, l))}">${esc(n)} ↗</a>`).join("");
+  $("#extLinks").innerHTML = EXT.map(([n, f]) => `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(f(q, l))}">${esc(n)}</a>`).join("");
 }
 
 const EXP = {
@@ -414,10 +433,10 @@ function bind() {
     switch (a.dataset.act) {
       case "detail": e.preventDefault(); showDetail(id); break;
       case "open": markSeen(id); break;
-      case "save": setStatus(id, tracker[id]?.status || "saved"); if (tracker[id]) switchTab("tracker"); break;
+      case "save": tracker[id] ? switchTab("tracker") : setStatus(id, "saved"); break;
       case "applied": setStatus(id, "applied"); break;
       case "letter": openLetter(id); break;
-      case "hide": hidden[id] ? delete hidden[id] : (hidden[id] = true); LS.set("djh_hidden", hidden); renderJobs(); break;
+      case "hide": hidden[id] ? delete hidden[id] : (hidden[id] = true); LS.set("djh_hidden", hidden); renderHero(); renderJobs(); break;
     }
   });
   $("#board").addEventListener("change", e => {
@@ -465,7 +484,19 @@ function bind() {
     $("#savedMsg").textContent = "Đã lưu ✓"; setTimeout(() => $("#savedMsg").textContent = "", 1500);
   };
   $("#logToggle").onclick = () => $("#log").hidden = !$("#log").hidden;
-  $("#modal").addEventListener("click", e => { if (e.target.id === "modal") e.target.close(); });
+  if (matchMedia("(max-width: 860px)").matches) $("#filterBox").open = false;
+  $("#modal").addEventListener("click", e => {
+    const m = $("#modal"), act = e.target.closest("[data-m]")?.dataset.m;
+    if (e.target === m || act === "close") return m.close();
+    if (act === "letter") openLetter(m.dataset.id);
+    if (act === "saved" || act === "applied") { setStatus(m.dataset.id, act); m.close(); }
+  });
+  $("#dots").addEventListener("click", e => {
+    const c = e.target.closest(".col-dots"); if (!c) return;
+    $("#minScore").value = c.dataset.min;
+    $("#minScore").dispatchEvent(new Event("input"));
+    $(".workspace").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+  $("#picks").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) showDetail(b.dataset.id); });
 }
-window.openLetter = openLetter; window.setStatus = setStatus; window.modal = $("#modal");
 boot();

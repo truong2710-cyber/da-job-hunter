@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>DA Job Hunter · Việc làm Data Analyst Việt Nam</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<title>DA Job Hunter, việc làm Data Analyst tại Việt Nam</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%232743e3'><circle cx='7' cy='25' r='4'/><circle cx='16' cy='25' r='4'/><circle cx='16' cy='16' r='4'/><circle cx='25' cy='25' r='4'/><circle cx='25' cy='16' r='4'/><circle cx='25' cy='7' r='4'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap top-inner">
     <div class="brand">
-      <span class="logo">📊</span>
-      <div>
-        <h1>DA Job Hunter</h1>
-        <p class="sub" id="updated">Đang tải dữ liệu…</p>
-      </div>
+      <h1>DA Job Hunter</h1>
+      <p class="sub" id="updated">Đang tải dữ liệu…</p>
     </div>
-    <nav class="tabs" role="tablist">
+    <nav class="tabs" aria-label="Mục chính">
       <button class="tab active" data-tab="jobs">Việc làm</button>
       <button class="tab" data-tab="tracker">Theo dõi ứng tuyển <span class="pill" id="trackCount">0</span></button>
       <button class="tab" data-tab="market">Thị trường</button>
@@ -30,33 +30,48 @@
 <main class="wrap">
   <!-- ====================== JOBS ====================== -->
   <section id="tab-jobs" class="panel active">
-    <div class="kpis" id="kpis"></div>
-
-    <div class="goal card" id="goal"></div>
-
-    <div class="filters card">
-      <input id="q" type="search" placeholder="Tìm theo tên job, công ty, kỹ năng… (vd: power bi, ngân hàng)">
-      <div class="frow">
-        <label>Địa điểm
-          <select id="fLoc"><option value="">Tất cả</option><option>Hà Nội</option><option>Hồ Chí Minh</option><option>Remote</option><option value="_other">Khác</option></select>
-        </label>
-        <label>Nguồn <select id="fSrc"><option value="">Tất cả</option></select></label>
-        <label>Sắp xếp
-          <select id="fSort"><option value="score">Phù hợp nhất</option><option value="new">Mới nhất</option><option value="salary">Lương cao nhất</option><option value="deadline">Sắp hết hạn</option></select>
-        </label>
-        <label class="range">Điểm ≥ <b id="minScoreV">50</b><input id="minScore" type="range" min="0" max="100" step="5" value="50"></label>
+    <div class="hero">
+      <div class="dist">
+        <h2 id="headline">Đang xếp hạng việc làm…</h2>
+        <p class="lede" id="lede"></p>
+        <div id="dots" class="dots"></div>
+        <p class="legend">Mỗi chấm là một job, xếp theo điểm khớp với CV. Bấm vào một cột để lọc từ mức điểm đó.</p>
       </div>
-      <div class="frow checks">
-        <label><input type="checkbox" id="fNew"> Chỉ job mới hôm nay</label>
-        <label><input type="checkbox" id="fBank"> Ngân hàng / tài chính</label>
-        <label><input type="checkbox" id="fSalary"> Có công bố lương</label>
-        <label><input type="checkbox" id="fHideDone" checked> Ẩn job đã lưu / đã nộp / đã ẩn</label>
-        <span class="count" id="resultCount"></span>
-      </div>
+      <aside class="picks" aria-labelledby="picksTitle">
+        <h3 id="picksTitle">Nên nộp trước</h3>
+        <ol id="picks"></ol>
+        <div class="goal" id="goal"></div>
+      </aside>
     </div>
 
-    <div id="jobList" class="jobs"></div>
-    <button id="more" class="btn ghost more">Xem thêm</button>
+    <div class="workspace">
+      <details class="filters" id="filterBox" open>
+        <summary>Bộ lọc</summary>
+        <div class="fbody">
+          <label class="field">Tìm kiếm<input id="q" type="search" placeholder="power bi, ngân hàng…"></label>
+          <label class="field">Địa điểm
+            <select id="fLoc"><option value="">Tất cả</option><option>Hà Nội</option><option>Hồ Chí Minh</option><option>Remote</option><option value="_other">Khác</option></select>
+          </label>
+          <label class="field">Nguồn<select id="fSrc"><option value="">Tất cả</option></select></label>
+          <label class="field">Điểm khớp từ <b id="minScoreV">50</b><input id="minScore" type="range" min="0" max="100" step="5" value="50"></label>
+          <label class="check"><input type="checkbox" id="fNew"> Mới hôm nay</label>
+          <label class="check"><input type="checkbox" id="fBank"> Ngân hàng, tài chính</label>
+          <label class="check"><input type="checkbox" id="fSalary"> Có công bố lương</label>
+          <label class="check"><input type="checkbox" id="fHideDone" checked> Ẩn job đã xử lý</label>
+        </div>
+      </details>
+
+      <div class="results">
+        <div class="rhead">
+          <p id="resultCount" aria-live="polite"></p>
+          <label>Sắp xếp
+            <select id="fSort"><option value="score">Khớp nhất</option><option value="new">Mới nhất</option><option value="salary">Lương cao nhất</option><option value="deadline">Sắp hết hạn</option></select>
+          </label>
+        </div>
+        <div id="jobList" class="jobs"></div>
+        <button id="more" class="btn ghost more">Xem thêm job</button>
+      </div>
+    </div>
   </section>
 
   <!-- ====================== TRACKER ====================== -->
@@ -64,9 +79,9 @@
     <div class="card note">
       Dữ liệu theo dõi được lưu <b>trong trình duyệt này</b> (không gửi đi đâu). Dùng “Xuất file” để sao lưu hoặc chuyển sang máy khác.
       <div class="actions">
-        <button class="btn ghost" id="exportBtn">⬇ Xuất file</button>
-        <label class="btn ghost">⬆ Nhập file<input type="file" id="importFile" accept=".json" hidden></label>
-        <button class="btn ghost" id="addManual">＋ Thêm job thủ công</button>
+        <button class="btn ghost" id="exportBtn">Xuất file</button>
+        <label class="btn ghost">Nhập file<input type="file" id="importFile" accept=".json" hidden></label>
+        <button class="btn ghost" id="addManual">Thêm job thủ công</button>
       </div>
     </div>
     <div class="board" id="board"></div>
@@ -77,7 +92,7 @@
     <div class="grid2">
       <div class="card">
         <h3>Kỹ năng nhà tuyển dụng hay yêu cầu</h3>
-        <p class="muted">Đếm trên toàn bộ job đang mở. <span class="dot ok"></span> bạn đã có · <span class="dot gap"></span> nên bổ sung</p>
+        <p class="muted">Đếm trên toàn bộ job đang mở. <span class="dot ok"></span> bạn đã có &nbsp; <span class="dot gap"></span> nên bổ sung</p>
         <div id="skillChart" class="bars"></div>
       </div>
       <div class="card">
@@ -103,13 +118,13 @@
   <section id="tab-tools" class="panel">
     <div class="grid2">
       <div class="card">
-        <h3>🔎 Tìm thêm ở các trang chặn bot</h3>
+        <h3>Tìm thêm ở các trang chặn bot</h3>
         <p class="muted">Các trang này không cho thu thập tự động – bấm để mở sẵn kết quả tìm kiếm.</p>
         <div class="frow"><input id="extQ" value="data analyst"><select id="extLoc"><option value="ha-noi">Hà Nội</option><option value="ho-chi-minh">Hồ Chí Minh</option><option value="">Toàn quốc</option></select></div>
         <div class="links" id="extLinks"></div>
       </div>
       <div class="card">
-        <h3>⚙️ Cài đặt cá nhân</h3>
+        <h3>Cài đặt cá nhân</h3>
         <p class="muted">Lưu trong trình duyệt, dùng cho thư xin việc.</p>
         <label class="field">Họ tên<input id="setName" placeholder="Họ và tên"></label>
         <label class="field">Email<input id="setEmail" placeholder="email@…"></label>
@@ -118,8 +133,8 @@
         <button class="btn" id="saveSettings">Lưu</button> <span id="savedMsg" class="muted"></span>
       </div>
       <div class="card wide">
-        <h3>✉️ Tạo thư xin việc nhanh</h3>
-        <p class="muted">Chọn một job (hoặc bấm “Thư xin việc” trên thẻ job) – thư tự chọn kinh nghiệm phù hợp với kỹ năng job yêu cầu.</p>
+        <h3>Tạo thư xin việc nhanh</h3>
+        <p class="muted">Chọn một job (hoặc bấm “Viết thư” ở một job) – thư tự chọn kinh nghiệm phù hợp với kỹ năng job yêu cầu.</p>
         <div class="frow">
           <select id="clJob" style="flex:2"></select>
           <select id="clLang"><option value="en">English</option><option value="vi">Tiếng Việt</option></select>
@@ -128,18 +143,18 @@
         <textarea id="clText" rows="18"></textarea>
       </div>
       <div class="card wide">
-        <h3>🎯 Chuẩn bị phỏng vấn</h3>
+        <h3>Chuẩn bị phỏng vấn</h3>
         <div id="prep"></div>
       </div>
     </div>
   </section>
 </main>
 
-<dialog id="modal"><div id="modalBody"></div></dialog>
+<dialog id="modal" aria-label="Chi tiết việc làm"><div id="modalBody"></div></dialog>
 
 <footer class="wrap foot">
   Tự động cập nhật 2 lần mỗi ngày, khoảng 7:00 và 17:00 (giờ VN), từ VietnamWorks, LinkedIn, TopDev, Vieclam24h, Glints, CareerViet.
-  <span id="logToggle" class="link">Nhật ký thu thập</span>
+  <button id="logToggle" class="link">Nhật ký thu thập</button>
   <pre id="log" hidden></pre>
 </footer>
 <script src="app.js"></script>
