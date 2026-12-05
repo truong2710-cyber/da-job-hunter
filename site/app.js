@@ -35,6 +35,7 @@ function deadlineText(j) {
   return n < 0 ? `Đã hết hạn ${d}` : n <= 7 ? `<b class="soon">${n === 0 ? "Hết hạn hôm nay" : `Còn ${n} ngày`}</b>` : `Hạn ${d}`;
 }
 const cleanCo = c => String(c || "").replace(/\s*-\s*https?:\S*$/i, "").trim();
+const chips = (list, cls) => list.map(s => `<span class="chip ${cls}" title="${cls === "has" ? "Bạn đã có" : "Còn thiếu"}">${cls === "has" ? "✓" : "+"} ${esc(s)}</span>`).join("");
 const safeUrl = u => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
 
 /* ---------------------------------------------------------------- boot */
@@ -152,8 +153,7 @@ function jobCard(j) {
       <p class="co">${esc(cleanCo(j.company) || "Chưa rõ công ty")}</p>
       <ul class="facts"><li>${esc(j.location)}</li><li>${esc(j.salary || "Không công bố")}</li><li>Đăng ${esc(ago(j.posted || j.first_seen))}</li>
         ${j.deadline ? `<li>${deadlineText(j)}</li>` : ""}<li>${src}</li>${t ? `<li><b>${esc(STATUSES.find(s => s[0] === t.status)[1])}</b></li>` : ""}</ul>
-      ${j.matched.length ? `<p class="skills has"><span>Bạn có</span> ${j.matched.slice(0, 7).map(esc).join(", ")}</p>` : ""}
-      ${j.missing.length ? `<p class="skills lacks"><span>Còn thiếu</span> ${j.missing.slice(0, 4).map(esc).join(", ")}</p>` : ""}
+      ${j.matched.length || j.missing.length ? `<div class="chips">${chips(j.matched.slice(0, 7), "has")}${chips(j.missing.slice(0, 4), "lacks")}</div>` : ""}
       ${flags.length ? `<p class="skills flag">${flags.join(". ")}</p>` : ""}
     </div>
     <div class="jact">
@@ -201,8 +201,7 @@ function showDetail(id) {
       <button class="btn ghost" data-m="letter">Viết thư</button>
       <button class="btn ghost" data-m="saved">Lưu</button>
       <button class="btn ghost" data-m="applied">Đánh dấu đã nộp</button></div>
-    ${j.matched?.length ? `<p class="skills has"><span>Bạn có</span> ${j.matched.map(esc).join(", ")}</p>` : ""}
-    ${j.missing?.length ? `<p class="skills lacks"><span>Còn thiếu</span> ${j.missing.map(esc).join(", ")}</p>` : ""}
+    ${j.matched?.length || j.missing?.length ? `<div class="chips">${chips(j.matched || [], "has")}${chips(j.missing || [], "lacks")}</div>` : ""}
     ${j.warnings?.length ? `<p class="skills flag">${j.warnings.map(esc).join(". ")}</p>` : ""}
     <p class="tip"><b>Gợi ý khi nộp:</b> ${tips(j)}</p>
     <div class="desc">${esc(j.desc || "Nguồn này không cung cấp mô tả. Mở trang ứng tuyển để xem chi tiết.")}</div>`;
@@ -272,14 +271,14 @@ function renderMarket() {
   const sd = Object.entries(DATA.skill_demand || {}).sort((a, b) => b[1] - a[1]).slice(0, 22);
   bars($("#skillChart"), sd, sd[0]?.[1] || 1, k => mine.has(k) ? "ok" : "gap");
   const gaps = sd.filter(([k]) => !mine.has(k));
-  $("#gapList").innerHTML = gaps.length ? gaps.slice(0, 6).map(([k, v]) =>
+  $("#gapList").innerHTML = gaps.length ? gaps.slice(0, 5).map(([k, v]) =>
     `<div class="gapitem"><b>${esc(k)}</b> <span class="muted">có trong ${v} job</span><br>${esc(LEARN[k] || "")}</div>`).join("") : "<p class='muted'>Không có khoảng trống lớn</p>";
   const c = Object.entries(DATA.counts || {}).sort((a, b) => b[1] - a[1]);
   bars($("#srcChart"), c, c[0]?.[1] || 1);
   // companies
   const cos = {};
   DATA.jobs.filter(j => j.score >= 50).forEach(j => { const k = j.company.replace(/\s*-\s*https?:.*$/i, "").replace(/^(tổng\s+)?(công ty|ngân hàng|tập đoàn)(\s+(tnhh|cổ phần|tmcp|cp|tài chính|một thành viên|mtv|thương mại))*\s*/i, "").slice(0, 32); if (k) cos[k] = (cos[k] || 0) + 1; });
-  const top = Object.entries(cos).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const top = Object.entries(cos).sort((a, b) => b[1] - a[1]).slice(0, 8);
   bars($("#topCos"), top, top[0]?.[1] || 1);
   // salary buckets (million VND, monthly)
   const sal = DATA.jobs.filter(j => j.salary_max && j.salary_max > 3e6 && j.salary_max < 2e8).map(j => (j.salary_min || j.salary_max) / 2 / 1e6 + j.salary_max / 2 / 1e6);
@@ -292,7 +291,7 @@ function renderMarket() {
   // trend
   const H = HIST.slice(-30);
   if (H.length < 2) { $("#trend").innerHTML = `<p class="muted">Biểu đồ sẽ xuất hiện sau vài ngày thu thập (hiện có ${H.length} ngày).</p>`; return; }
-  const W = 520, Hh = 170, P = 28, mx = Math.max(...H.map(h => h.total)) || 1;
+  const W = 520, Hh = 300, P = 28, mx = Math.max(...H.map(h => h.total)) || 1;
   const x = i => P + i * (W - 2 * P) / (H.length - 1), y = v => Hh - P - v / mx * (Hh - 2 * P);
   const line = k => H.map((h, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(h[k]).toFixed(1)}`).join("");
   $("#trend").innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" width="100%">
