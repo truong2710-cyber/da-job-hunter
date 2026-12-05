@@ -462,7 +462,18 @@ function switchTab(t) {
   history.replaceState(null, "", "#" + t);
   window.scrollTo({ top: 0 });
 }
+const THEMES = [["", "Tự động"], ["light", "Sáng"], ["dark", "Tối"]];
+function applyTheme(t) {
+  t ? document.documentElement.dataset.theme = t : delete document.documentElement.dataset.theme;
+  t ? localStorage.setItem("djh_theme", t) : localStorage.removeItem("djh_theme");
+  $("#themeBtn").textContent = "Giao diện: " + THEMES.find(x => x[0] === t)[1];
+  $("#themeBtn").setAttribute("aria-label", "Đổi giao diện sáng, tối hoặc tự động (đang: " + THEMES.find(x => x[0] === t)[1].toLowerCase() + ")");
+  const dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+  $$('meta[name="theme-color"]').forEach(m => m.content = dark ? "#162042" : "#ffffff");
+}
 function bind() {
+  applyTheme(localStorage.getItem("djh_theme") || "");
+  $("#themeBtn").onclick = () => { const cur = document.documentElement.dataset.theme || ""; applyTheme(THEMES[(THEMES.findIndex(x => x[0] === cur) + 1) % 3][0]); };
   $$(".tab").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
   if (location.hash && $("#tab-" + location.hash.slice(1))) switchTab(location.hash.slice(1));
   const saveF = () => LS.set("djh_filters", { q: $("#q").value, loc: $("#fLoc").value, src: $("#fSrc").value, sort: $("#fSort").value, min: $("#minScore").value, nw: $("#fNew").checked, bank: $("#fBank").checked, sal: $("#fSalary").checked, hd: $("#fHideDone").checked, soon: $("#fSoon").checked });

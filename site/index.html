@@ -9,7 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=__V__">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#162042" media="(prefers-color-scheme: dark)">
+<script>try{const t=localStorage.getItem("djh_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header class="top">
@@ -18,6 +21,7 @@
       <h1>DA Job Hunter</h1>
       <p class="sub" id="updated">Đang tải dữ liệu…</p>
     </div>
+    <button class="theme-btn" id="themeBtn" type="button"></button>
     <nav class="tabs" aria-label="Mục chính">
       <button class="tab active" data-tab="jobs">Việc làm</button>
       <button class="tab" data-tab="tracker">Theo dõi ứng tuyển <span class="pill" id="trackCount">0</span></button>
@@ -181,6 +185,6 @@
   <button id="logToggle" class="link">Nhật ký thu thập</button>
   <pre id="log" hidden></pre>
 </footer>
-<script src="app.js"></script>
+<script src="app.js?v=__V__"></script>
 </body>
 </html>

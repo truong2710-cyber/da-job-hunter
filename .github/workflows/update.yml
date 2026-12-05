@@ -40,6 +40,8 @@ jobs:
           git add site/data
           git diff --cached --quiet || git commit -m "data: update jobs $(TZ=Asia/Ho_Chi_Minh date +'%Y-%m-%d %H:%M')"
           git pull --rebase && git push
+      - name: Version static assets (avoids stale CSS/JS on phones)
+        run: sed -i "s/__V__/${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}/g" site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
