@@ -88,5 +88,20 @@
 "CareerViet": 103,
 "LinkedIn": 47
 }
+},
+{
+"date": "2026-12-09",
+"total": 451,
+"new": 21,
+"hanoi": 203,
+"good": 108,
+"by_source": {
+"VietnamWorks": 94,
+"TopDev": 0,
+"Vieclam24h": 0,
+"Glints": 43,
+"CareerViet": 107,
+"LinkedIn": 80
+}
 }
 ]
