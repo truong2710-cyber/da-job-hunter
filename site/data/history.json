@@ -151,10 +151,10 @@
 },
 {
 "date": "2026-12-13",
-"total": 378,
-"new": 2,
-"hanoi": 184,
-"good": 105,
+"total": 381,
+"new": 5,
+"hanoi": 185,
+"good": 102,
 "by_source": {
 "VietnamWorks": 96,
 "TopDev": 0,
