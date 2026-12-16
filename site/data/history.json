@@ -196,17 +196,17 @@
 },
 {
 "date": "2026-12-16",
-"total": 391,
-"new": 19,
+"total": 396,
+"new": 25,
 "hanoi": 186,
 "good": 104,
 "by_source": {
-"VietnamWorks": 89,
+"VietnamWorks": 88,
 "TopDev": 0,
 "Vieclam24h": 0,
-"Glints": 43,
-"CareerViet": 104,
-"LinkedIn": 69
+"Glints": 44,
+"CareerViet": 100,
+"LinkedIn": 57
 }
 }
 ]
