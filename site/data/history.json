@@ -211,17 +211,17 @@
 },
 {
 "date": "2026-12-17",
-"total": 408,
-"new": 11,
-"hanoi": 194,
-"good": 99,
+"total": 427,
+"new": 30,
+"hanoi": 202,
+"good": 96,
 "by_source": {
-"VietnamWorks": 97,
+"VietnamWorks": 102,
 "TopDev": 0,
 "Vieclam24h": 0,
-"Glints": 45,
+"Glints": 0,
 "CareerViet": 101,
-"LinkedIn": 62
+"LinkedIn": 72
 }
 }
 ]
