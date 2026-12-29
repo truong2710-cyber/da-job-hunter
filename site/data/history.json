@@ -403,5 +403,20 @@
 "CareerViet": 102,
 "LinkedIn": 60
 }
+},
+{
+"date": "2026-12-30",
+"total": 367,
+"new": 12,
+"hanoi": 174,
+"good": 76,
+"by_source": {
+"VietnamWorks": 99,
+"TopDev": 0,
+"Vieclam24h": 0,
+"Glints": 47,
+"CareerViet": 102,
+"LinkedIn": 58
+}
 }
 ]
