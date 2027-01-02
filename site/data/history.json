@@ -451,16 +451,16 @@
 },
 {
 "date": "2027-01-02",
-"total": 375,
-"new": 1,
-"hanoi": 177,
-"good": 75,
+"total": 380,
+"new": 6,
+"hanoi": 180,
+"good": 69,
 "by_source": {
 "VietnamWorks": 102,
 "TopDev": 0,
 "Vieclam24h": 0,
 "Glints": 45,
-"CareerViet": 95,
+"CareerViet": 93,
 "LinkedIn": 29
 }
 }
